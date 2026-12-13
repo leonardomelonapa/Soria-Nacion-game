@@ -41,6 +41,31 @@ export function assignTraps(chars, poolSizes, rand = Math.random) {
   return out;
 }
 
+const AXES = ['E', 'T', 'C', 'S'];
+
+/** Suma las respuestas de un jugador (índices de opción por pregunta) en un perfil de 4 ejes, acotado a [-1, 1]. */
+export function profileFromAnswers(questions, answers) {
+  const v = { E: 0, T: 0, C: 0, S: 0 };
+  questions.forEach((q, i) => { const o = q.opts[answers[i]]; if (o) AXES.forEach(a => { v[a] += o.v[a] || 0; }); });
+  AXES.forEach(a => { v[a] = Math.max(-1, Math.min(1, v[a])); });
+  return v;
+}
+
+/**
+ * Asigna a cada jugador el personaje más parecido a su opuesto, sin repetir.
+ * Reparto voraz por el mejor emparejamiento global (de sobra para 10 jugadores).
+ * profiles: perfiles de jugador en orden; charProfiles: { id: perfil }. Devuelve ids en el mismo orden.
+ */
+export function assignOpposites(profiles, charProfiles) {
+  const dist = (p, c) => AXES.reduce((s, a) => s + ((-(p[a] || 0)) - (c[a] || 0)) ** 2, 0);
+  const pairs = [];
+  profiles.forEach((p, i) => Object.entries(charProfiles).forEach(([id, c]) => pairs.push({ i, id, d: dist(p, c) })));
+  pairs.sort((a, b) => a.d - b.d);
+  const out = new Array(profiles.length).fill(null); const used = new Set();
+  for (const x of pairs) if (out[x.i] === null && !used.has(x.id)) { out[x.i] = x.id; used.add(x.id); }
+  return out;
+}
+
 export const current = st => st.players[st.cur];
 
 export function targets(st, who, self, picked) {

@@ -4,6 +4,7 @@ import * as E from '../js/engine.js';
 import { BOARD, SIZE, REF, JAIL, POZO, ESCANOS, TRAP_SQUARES } from '../js/data/board.js';
 import { TRAPS, TRAP_POOL_SIZES } from '../js/data/traps.js';
 import { CHARACTERS } from '../js/data/characters.js';
+import { QUESTIONS, PROFILES } from '../js/data/quiz.js';
 
 const seq = vals => { let i = 0; return () => vals[i++ % vals.length]; };
 const game = (chars = ['patch', 'elisa', 'leo']) => {
@@ -134,6 +135,23 @@ test('trampa propia: actúas tú y provoca el siguiente; ajena: actúa el dueño
   const other = TRAP_SQUARES.find(n => st.traps[n].char === 'leo');
   r = E.trapRoles(st, other);
   assert.equal(r.actor, st.players[2]); assert.equal(r.provoker, st.players[0]); assert.equal(r.own, false);
+});
+
+test('cuestionario: a quien la mesa ve de izquierdas, festivalero y llorón le toca un candidato de derechas y frío', () => {
+  const izq = E.profileFromAnswers(QUESTIONS, [0, 2, 1, 0, 0]); // izquierda, festival, barrio, a mares, repartir
+  const der = E.profileFromAnswers(QUESTIONS, [2, 0, 2, 2, 1]); // derecha, misa, urbanización, jamás, cripto
+  const [a, b] = E.assignOpposites([izq, der], PROFILES);
+  assert.ok(['elisa', 'pablo', 'aurelio', 'leo'].includes(a), 'izquierdista recibe ' + a);
+  assert.ok(['ivan', 'marcos', 'luna', 'patch'].includes(b), 'derechista recibe ' + b);
+});
+
+test('cuestionario: nunca repite personaje y todos los perfiles tienen ejes válidos', () => {
+  const ids = CHARACTERS.map(c => c.id);
+  assert.deepEqual(Object.keys(PROFILES).sort(), [...ids].sort());
+  const same = Array.from({ length: 10 }, () => E.profileFromAnswers(QUESTIONS, [1, 1, 1, 1, 0]));
+  const out = E.assignOpposites(same, PROFILES);
+  assert.equal(new Set(out).size, 10);
+  QUESTIONS.forEach(q => q.opts.forEach(o => Object.keys(o.v).forEach(k => assert.ok(['E', 'T', 'C', 'S'].includes(k)))));
 });
 
 test('ganar el Referéndum lleva a la Coronación', () => {

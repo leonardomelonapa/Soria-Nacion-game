@@ -38,6 +38,8 @@ const click = el => { el.click(); return true; };
 function scene() {
   if ($('.win')) return 'win';
   if ($('[data-act="toassign"]')) return 'names';
+  if ($('[data-act="qans"]')) return 'quiz';
+  if ($('[data-act="rchange"]')) return 'reveal';
   if ($('[data-act="assignchar"]')) return 'assign';
   if ($('[data-act="setup"]')) return 'title';
   const layer = $('#sn-layer .scene');
@@ -75,7 +77,18 @@ function step() {
         inputs.forEach((el, i) => { if (!el.value) { el.value = NAMES[i]; el.dispatchEvent(new Event('input', { bubbles: true })); } });
         return click($('[data-act="toassign"]'));
       }
-      case 'assign': return Math.random() < 0.3 ? click($('[data-act="assignrand"]')) : click(pick(all('[data-act="assignchar"]')));
+      case 'quiz': {
+        if (UNTIL === 'quiz') return finish('parada');
+        const rows = Array.from(doc.querySelectorAll('.qrow'));
+        const open = rows.find(r => !r.querySelector('.btn.gold'));
+        if (open) return click(pick(Array.from(open.querySelectorAll('[data-act="qans"]'))));
+        return click($('[data-act="qnext"]'));
+      }
+      case 'reveal':
+        if (UNTIL === 'reveal') return finish('parada');
+        if (!R.changed && Math.random() < 0.5) { R.changed = true; return click(pick(all('[data-act="rchange"]'))); }
+        return click($('[data-act="start"]'));
+      case 'assign': return click(pick(all('[data-act="assignchar"]')));
       case 'sc-intro': return click($('[data-act="iskip"]'));
       case 'sc-present': return click($('[data-act="pskip"]'));
       case 'overview': turns++; if (turns > 600) return finish('partida demasiado larga'); return click($('[data-act="tozoom"]'));

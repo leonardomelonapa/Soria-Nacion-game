@@ -297,3 +297,11 @@
 #sn .tile.pname input[type=text]{font-family:var(--mark);font-size:1.6rem}
 #sn .setup .warn{margin:14px 0 0;color:var(--red);font-weight:800}
 #sn .pick[disabled]{opacity:.38;box-shadow:none}
+/* ---- Cuestionario de la mesa ---- */
+#sn .qrows{display:grid;gap:14px}
+#sn .qrow{display:grid;grid-template-columns:minmax(5.5em,auto) minmax(0,1fr);align-items:center;gap:8px 14px;padding:10px 12px;background:var(--sheet);border:3px solid var(--ink);border-radius:var(--r1);box-shadow:3px 4px 0 var(--ink)}
+#sn .qrow:nth-child(even){border-radius:var(--r2)}
+#sn .qrow>b{font-family:var(--mark);font-weight:400;font-size:clamp(18px,calc(4.6 * var(--u)),34px);line-height:1.05;overflow-wrap:anywhere}
+#sn .qrow .opts{display:flex;flex-wrap:wrap;gap:8px}
+#sn .qrow .opts .btn{min-height:40px;box-shadow:2px 3px 0 var(--ink)}
+#sn.is-portrait .qrow{grid-template-columns:1fr}

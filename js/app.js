@@ -4,6 +4,7 @@ import { CHARACTERS as CH } from './data/characters.js';
 import { BOARD, SIZE, REF, JAIL, POZO } from './data/board.js';
 import { TRAPS, TRAP_POOL_SIZES } from './data/traps.js';
 import { INTRO } from './data/intro.js';
+import { QUESTIONS, PROFILES } from './data/quiz.js';
 import * as E from './engine.js';
 
 const ROOT=document.getElementById('sn');
@@ -355,11 +356,33 @@ function setupH(){
   '<button class="btn gold big" data-primary data-act="toassign" '+(okN?'':'disabled')+'>La mesa decide'+IC_NEXT+'</button></footer></div>';
 }
 function assignH(){
-  const a=S.setup.assign; const name=a.names[a.i]; const taken=Object.values(a.chars);
-  return '<div class="setup paper"><header><div><div class="eyebrow">Paso 2 de 2 · '+(a.i+1)+' de '+a.names.length+'</div><h2>¿Qué es lo contrario de '+esc(name)+'?</h2></div><p>A la de tres, todos señaláis al candidato que menos se parece a '+esc(name)+'. Gana la mayoría.</p></header>'+
-  '<div class="scroll"><div class="picks">'+CH.map(c=>{ const used=taken.indexOf(c.id)>=0&&a.chars[a.i]!==c.id;
-    return '<button class="pick" data-act="assignchar" data-c="'+c.id+'" '+(used?'disabled':'')+' style="--c:'+c.acc+'">'+head(c.id)+'<div><b>'+esc(c.name)+'</b><span>'+esc(c.role)+(used?' · ya asignado':'')+'</span></div></button>'; }).join('')+'</div></div>'+
-  '<footer class="wave"><button class="btn ink sm" data-act="assignback">Atrás</button><span class="sp"></span><button class="btn big" data-primary data-act="assignrand">No hay acuerdo: sortear</button></footer></div>';
+  const a=S.setup.assign;
+  if(a.stage==='quiz') return quizH();
+  if(a.stage==='reveal') return revealH();
+  // stage 'pick': corregir a mano el personaje de un jugador (si ya lo tiene otro, se intercambian)
+  const name=a.names[a.i];
+  return '<div class="setup paper"><header><div><div class="eyebrow">Corrección manual</div><h2>¿Qué es lo contrario de '+esc(name)+'?</h2></div><p>Si ese candidato ya lo tiene otro jugador, os lo intercambiáis.</p></header>'+
+  '<div class="scroll"><div class="picks">'+CH.map(c=>{ const j=a.chars.indexOf(c.id); const other=j>=0&&j!==a.i?a.names[j]:'';
+    return '<button class="pick'+(a.chars[a.i]===c.id?' sel':'')+'" data-act="assignchar" data-c="'+c.id+'" style="--c:'+c.acc+'">'+head(c.id)+'<div><b>'+esc(c.name)+'</b><span>'+esc(c.role)+(other?' · ahora es de '+esc(other):'')+'</span></div></button>'; }).join('')+'</div></div>'+
+  '<footer class="wave"><button class="btn ink sm" data-act="toreveal">Volver</button></footer></div>';
+}
+function quizH(){
+  const a=S.setup.assign; const Qn=QUESTIONS[a.q]; const ans=a.ans[a.q];
+  const done=a.names.every((_,p)=>ans[p]!==undefined);
+  return '<div class="setup paper"><header><div><div class="eyebrow">Paso 2 de 2 · La mesa decide · '+(a.q+1)+' de '+QUESTIONS.length+'</div><h2>'+esc(Qn.q)+'</h2></div><p>Responded entre todos por cada jugador. Con esto la app le dará el candidato que es justo lo contrario.</p></header>'+
+  '<div class="scroll"><div class="qrows">'+a.names.map((n,p)=>'<div class="qrow"><b>'+esc(n)+'</b><div class="opts">'+
+    Qn.opts.map((o,k)=>'<button class="btn sm'+(ans[p]===k?' gold':'')+'" aria-pressed="'+(ans[p]===k)+'" data-act="qans" data-p="'+p+'" data-o="'+k+'">'+esc(o.l)+'</button>').join('')+'</div></div>').join('')+'</div></div>'+
+  '<footer class="wave"><button class="btn ink sm" data-act="qback">Atrás</button><span class="sp"></span>'+
+  '<button class="btn gold big" data-primary data-act="qnext" '+(done?'':'disabled')+'>'+(a.q<QUESTIONS.length-1?'Siguiente':'Ver resultado')+IC_NEXT+'</button></footer></div>';
+}
+function revealH(){
+  const a=S.setup.assign;
+  return '<div class="setup paper"><header><div><div class="eyebrow">La mesa ha hablado</div><h2>Vuestros candidatos</h2></div><p>Cada uno será justo lo contrario de lo que es. Si alguno no os convence, cambiadlo.</p></header>'+
+  '<div class="scroll"><div class="tiles">'+a.names.map((n,i)=>{ const c=byId[a.chars[i]];
+    return '<div class="tile" style="--c:'+c.acc+'">'+head(c.id)+'<div class="nmw"><div class="rl">'+esc(n)+' será</div><div class="nm">'+esc(c.name)+'</div><div class="rl">'+esc(c.role)+'</div></div>'+
+      '<button class="btn sm" data-act="rchange" data-i="'+i+'">Cambiar</button></div>'; }).join('')+'</div></div>'+
+  '<footer class="wave"><button class="btn ink sm" data-act="qback">Atrás</button><span class="sp"></span>'+
+  '<button class="btn gold big" data-primary data-act="start">¡A votar!'+IC_NEXT+'</button></footer></div>';
 }
 function hudH(){
   if(!CAM_SCENES[S.scene]||!cur()) return '';
@@ -561,10 +584,11 @@ function startGame(){
   built=false; S.screen='game'; S.scene='intro'; S.slide=0; S.introReturn=false; S.turnKey++;
   save(); render();
 }
-/** Asigna personaje al jugador actual del paso 2 y avanza; al terminar, empieza la partida. */
+/** Corrección manual: da el personaje al jugador a.i; si lo tenía otro, se intercambian. */
 function assignChar(cid){
-  const a=S.setup.assign; a.chars[a.i]=cid;
-  if(a.i<a.names.length-1){ a.i++; render(); } else { goFullscreen(true); startGame(); }
+  const a=S.setup.assign; const j=a.chars.indexOf(cid);
+  if(j>=0&&j!==a.i) a.chars[j]=a.chars[a.i];
+  a.chars[a.i]=cid; a.stage='reveal'; render();
 }
 function rematch(){
   S.players.forEach(p=>{p.pos=1;p.jail=false;p.pozo=false;p.skip=0;p.tragos=0;p.fraudes=0;});
@@ -589,11 +613,17 @@ APP.addEventListener('click',function(e){
     case 'title': S.screen='title'; S.over=null; S.modal=null; load(); render(); break;
     case 'addname': if(S.setup.names.length<10){ S.setup.names.push(''); render(); const el=document.getElementById('pn-'+(S.setup.names.length-1)); if(el) el.focus(); } break;
     case 'delname': S.setup.names.splice(+t.dataset.i,1); render(); break;
-    case 'toassign': { const names=validNames(); if(names.length>=2){ S.setup.assign={names:names,i:0,chars:{}}; render(); } break; }
+    case 'toassign': { const names=validNames(); if(names.length>=2){ S.setup.assign={names:names,stage:'quiz',q:0,ans:QUESTIONS.map(()=>({})),chars:[],i:0}; render(); } break; }
+    case 'start': goFullscreen(true); startGame(); break;
+    case 'qans': { const a=S.setup.assign; a.ans[a.q][+t.dataset.p]=+t.dataset.o; render(); break; }
+    case 'qnext': { const a=S.setup.assign;
+      if(a.q<QUESTIONS.length-1){ a.q++; }
+      else { const profiles=a.names.map((_,p)=>E.profileFromAnswers(QUESTIONS,QUESTIONS.map((_,qi)=>a.ans[qi][p]))); a.chars=E.assignOpposites(profiles,PROFILES); a.stage='reveal'; }
+      render(); break; }
+    case 'qback': { const a=S.setup.assign; if(a.stage==='reveal'){ a.stage='quiz'; } else if(a.q>0){ a.q--; } else { S.setup.assign=null; } render(); break; }
+    case 'rchange': { const a=S.setup.assign; a.i=+t.dataset.i; a.stage='pick'; render(); break; }
+    case 'toreveal': S.setup.assign.stage='reveal'; render(); break;
     case 'assignchar': assignChar(t.dataset.c); break;
-    case 'assignrand': { const a=S.setup.assign; const taken=Object.keys(a.chars).filter(k=>+k!==a.i).map(k=>a.chars[k]);
-      const free=CH.map(c=>c.id).filter(id=>taken.indexOf(id)<0); assignChar(free[Math.floor(Math.random()*free.length)]); break; }
-    case 'assignback': { const a=S.setup.assign; if(a.i>0){ a.i--; } else { S.setup.assign=null; } render(); break; }
     case 'resume': { const j=load(); if(j){ S.players=j.players; S.cur=j.cur; S.notes=j.notes||[]; S.traps=j.traps||{}; S.log=j.log||[]; S.modal=null; S.over=null; S.lock=false; built=false; S.screen='game'; S.scene='overview'; S.turnKey++; goFullscreen(true); render(); } break; }
     case 'rules': S.modal={t:'rules'}; render(); break;
     case 'inext': if(S.slide<INTRO.length-1){ S.slide++; } else if(S.introReturn){ S.introReturn=false; S.scene='overview'; S.turnKey++; } else { S.scene='present'; S.slide=0; } render(); break;
