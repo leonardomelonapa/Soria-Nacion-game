@@ -305,3 +305,5 @@
 #sn .qrow .opts{display:flex;flex-wrap:wrap;gap:8px}
 #sn .qrow .opts .btn{min-height:40px;box-shadow:2px 3px 0 var(--ink)}
 #sn.is-portrait .qrow{grid-template-columns:1fr}
+/* ---- Careta de partido ---- */
+#sn .careta{width:68px;height:82px;flex:none;filter:drop-shadow(2px 3px 0 rgba(22,22,22,.25))}

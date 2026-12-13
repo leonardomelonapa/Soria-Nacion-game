@@ -53,7 +53,7 @@ export const BOARD = [
   trap(3),
 
   { n: 4, k: 'reto', s: 'Me gusta la fruta', t: 'Me Gusta la Fruta',
-    x: 'Sesión de control. Tienes 15 segundos para insultar a quien quieras usando solo nombres de frutas, con toda la mala leche. Si la mesa aplaude, el insultado bebe 2. Si se te escapa un insulto de verdad, bebes tú 2.',
+    x: 'Sesión de control. Tienes 15 segundos para insultar a quien quieras usando solo nombres de frutas, con toda la mala leche. Si la mesa aplaude, quien recibió los insultos bebe 2. Si se te escapa un insulto de verdad, bebes tú 2.',
     b: [{ l: 'La mesa aplaudió', pick: [{ drink: 2 }], px: 1, pickT: '¿A quién insultaste?', e: [] }, ok('Se le escapó un insulto', [{ drink: 2 }]), ok('Ni fu ni fa')] },
 
   escano(5, 10),
@@ -156,5 +156,5 @@ export const BOARD = [
         { l: 'Mayoría de NO', c: 'fraud', e: [{ mv: -8 }, { drink: 3 }], t2: 'Tu independencia ha durado 8 segundos. Retrocedes 8 y bebes 3.' }] },
 
   { n: 40, k: 'end', s: 'Coronación', t: 'La Coronación de la República Soriana',
-    x: '¡Victoria total! Eres el nuevo dictador supremo de Soria. Valladolid capitula.', b: [] },
+    x: '¡Victoria total! Tu partido toma el poder absoluto de Soria. Valladolid capitula.', b: [] },
 ];

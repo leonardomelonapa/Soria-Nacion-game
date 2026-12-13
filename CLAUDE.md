@@ -7,6 +7,7 @@ Juego web estático (HTML + módulos ES, sin build ni dependencias). Se publica 
 - Toda casilla se resuelve **en el mismo turno**. Máximo **un** efecto persistente a la vez (`note`).
 - **Toda casilla que te lleva a otra casilla exige una prueba** (botones «superada / no superada»). Hacia delante: si no la superas, te quedas. Hacia atrás: la prueba sirve para librarte. Solo se resuelven solas con `auto` las casillas sin salto (reflexión, sobremesa, calabozo). Hay un test que lo vigila.
 - Las trampas castigan **salirse del papel**, nunca la risa. Siempre nombran al **Provocador**. Hay un test que lo vigila.
+- **Sin género:** los personajes son **partidos** («Ana, cabeza de lista de Soria Primero») y los dibujos son caretas sin rasgos de género (ni labios pintados, ni melenas, ni pendientes, ni barba). Los textos se dirigen a quien juega sin adjetivos con género («con asco», no «asqueado»).
 - Momentos políticos: se nombra el momento, no a la persona. Nada de tragedias, acusaciones sexuales, terrorismo ni burlas a la vida privada. Equilibrio entre partidos.
 - Duración objetivo: 30–45 min con 4 jugadores (~7–8 rondas). Antes de cambiar saltos o tiradas extra, simula: los escaños con salto libre dejaban la partida en 5 rondas; con prueba (~50 % de éxito) quedan unas 7,4.
 

@@ -67,6 +67,12 @@ const d6 = () => 1 + Math.floor(Math.random()*6);
 const shuffle = a => E.shuffle(a);
 const plural = E.plural;
 const head = (id,cls) => '<svg class="hd '+(cls||'')+'" style="--bg-c:'+byId[id].bg+'" viewBox="118 0 232 206" aria-hidden="true"><use href="#sn-ch-'+id+'"/></svg>';
+/** Careta de campaña: la cabeza del partido recortada, con su palito y su goma. */
+const careta = id => '<svg class="careta" viewBox="92 -8 280 336" aria-hidden="true">'+
+  '<defs><clipPath id="cl-'+id+'"><ellipse cx="232" cy="106" rx="126" ry="106"/></clipPath></defs>'+
+  '<path d="M134 104 Q112 92 100 70 M330 104 Q352 92 364 70" fill="none" stroke="#777" stroke-width="4" stroke-linecap="round"/>'+
+  '<rect x="224" y="186" width="16" height="136" rx="6" fill="#C9935F" stroke="#161616" stroke-width="5"/>'+
+  '<g clip-path="url(#cl-'+id+')"><use href="#sn-ch-'+id+'"/></g></svg>';
 const tokSvg = id => '<svg viewBox="118 0 232 206" aria-hidden="true"><use href="#sn-ch-'+id+'"/></svg>';
 function poster(id,o){
   o=o||{}; const c=byId[id]; const sd=hash('P'+id+(o.k||'')); const r=rng(sd);
@@ -333,7 +339,7 @@ function titleH(){
   return '<div class="title"><div class="meta"><span>Un juego de mesa para la tele</span><span>Soria Nación</span><span>2035</span></div>'+
   '<div class="tgrid"><div class="tl"><div class="top">'+RMARK+'<h1 class="logo">Soria<br><span>Nación</span></h1></div>'+
   '<div class="eyebrow">Política, traiciones, chupitos y crisis de identidad</div>'+
-  '<div class="concept"><p><b>Concepto:</b> tus amigos te convierten en el político que es justo lo contrario de ti. Y tú no puedes salirte del papel.</p><p><b>Perfecto para:</b> de 2 a 10 jugadores, un móvil o una tele y un vaso de penalti.</p></div>'+
+  '<div class="concept"><p><b>Concepto:</b> tus amigos te ponen al frente del partido que es justo lo contrario de ti. Y tú no puedes salirte del papel.</p><p><b>Perfecto para:</b> de 2 a 10 jugadores, un móvil o una tele y un vaso de penalti.</p></div>'+
   '<div class="menu">'+(S.hasSave?'<button class="btn gold big" data-primary data-act="resume">Continuar partida</button>':'')+
   '<button class="btn '+(S.hasSave?'':'gold ')+'big"'+(S.hasSave?'':' data-primary')+' data-act="setup">Nueva partida'+IC_NEXT+'</button>'+
   '<button class="btn sm" data-act="rules">Reglas</button><button class="btn sm" data-act="fs">Pantalla completa</button></div>'+
@@ -361,7 +367,7 @@ function assignH(){
   if(a.stage==='reveal') return revealH();
   // stage 'pick': corregir a mano el personaje de un jugador (si ya lo tiene otro, se intercambian)
   const name=a.names[a.i];
-  return '<div class="setup paper"><header><div><div class="eyebrow">Corrección manual</div><h2>¿Qué es lo contrario de '+esc(name)+'?</h2></div><p>Si ese candidato ya lo tiene otro jugador, os lo intercambiáis.</p></header>'+
+  return '<div class="setup paper"><header><div><div class="eyebrow">Corrección manual</div><h2>¿Qué partido es lo contrario de '+esc(name)+'?</h2></div><p>Si ese partido ya lo encabeza otro jugador, os lo intercambiáis.</p></header>'+
   '<div class="scroll"><div class="picks">'+CH.map(c=>{ const j=a.chars.indexOf(c.id); const other=j>=0&&j!==a.i?a.names[j]:'';
     return '<button class="pick'+(a.chars[a.i]===c.id?' sel':'')+'" data-act="assignchar" data-c="'+c.id+'" style="--c:'+c.acc+'">'+head(c.id)+'<div><b>'+esc(c.name)+'</b><span>'+esc(c.role)+(other?' · ahora es de '+esc(other):'')+'</span></div></button>'; }).join('')+'</div></div>'+
   '<footer class="wave"><button class="btn ink sm" data-act="toreveal">Volver</button></footer></div>';
@@ -369,7 +375,7 @@ function assignH(){
 function quizH(){
   const a=S.setup.assign; const Qn=QUESTIONS[a.q]; const ans=a.ans[a.q];
   const done=a.names.every((_,p)=>ans[p]!==undefined);
-  return '<div class="setup paper"><header><div><div class="eyebrow">Paso 2 de 2 · La mesa decide · '+(a.q+1)+' de '+QUESTIONS.length+'</div><h2>'+esc(Qn.q)+'</h2></div><p>Responded entre todos por cada jugador. Con esto la app le dará el candidato que es justo lo contrario.</p></header>'+
+  return '<div class="setup paper"><header><div><div class="eyebrow">Paso 2 de 2 · La mesa decide · '+(a.q+1)+' de '+QUESTIONS.length+'</div><h2>'+esc(Qn.q)+'</h2></div><p>Responded entre todos por cada jugador. Con esto la app le pondrá al frente del partido que es justo lo contrario.</p></header>'+
   '<div class="scroll"><div class="qrows">'+a.names.map((n,p)=>'<div class="qrow"><b>'+esc(n)+'</b><div class="opts">'+
     Qn.opts.map((o,k)=>'<button class="btn sm'+(ans[p]===k?' gold':'')+'" aria-pressed="'+(ans[p]===k)+'" data-act="qans" data-p="'+p+'" data-o="'+k+'">'+esc(o.l)+'</button>').join('')+'</div></div>').join('')+'</div></div>'+
   '<footer class="wave"><button class="btn ink sm" data-act="qback">Atrás</button><span class="sp"></span>'+
@@ -377,9 +383,9 @@ function quizH(){
 }
 function revealH(){
   const a=S.setup.assign;
-  return '<div class="setup paper"><header><div><div class="eyebrow">La mesa ha hablado</div><h2>Vuestros candidatos</h2></div><p>Cada uno será justo lo contrario de lo que es. Si alguno no os convence, cambiadlo.</p></header>'+
+  return '<div class="setup paper"><header><div><div class="eyebrow">La mesa ha hablado</div><h2>Vuestras candidaturas</h2></div><p>Cada partido es justo lo contrario de quien lo encabeza. Si alguno no os convence, cambiadlo.</p></header>'+
   '<div class="scroll"><div class="tiles">'+a.names.map((n,i)=>{ const c=byId[a.chars[i]];
-    return '<div class="tile" style="--c:'+c.acc+'">'+head(c.id)+'<div class="nmw"><div class="rl">'+esc(n)+' será</div><div class="nm">'+esc(c.name)+'</div><div class="rl">'+esc(c.role)+'</div></div>'+
+    return '<div class="tile" style="--c:'+c.acc+'">'+careta(c.id)+'<div class="nmw"><div class="rl">'+esc(n)+' encabeza</div><div class="nm">'+esc(c.name)+'</div><div class="rl">'+esc(c.role)+'</div></div>'+
       '<button class="btn sm" data-act="rchange" data-i="'+i+'">Cambiar</button></div>'; }).join('')+'</div></div>'+
   '<footer class="wave"><button class="btn ink sm" data-act="qback">Atrás</button><span class="sp"></span>'+
   '<button class="btn gold big" data-primary data-act="start">¡A votar!'+IC_NEXT+'</button></footer></div>';
@@ -410,14 +416,14 @@ function layerH(){
      '<div class="ibody"><div class="icol"><h1 class="k">'+esc(s.k)+'</h1><div class="tx">'+
      s.p.map(x=>'<p>'+x+'</p>').join('')+(s.chips?'<div class="chips3"><span>Extremadura</span><span>Valladolid</span><span class="so scr">Soria</span></div>':'')+(s.p2||[]).map(x=>'<p>'+x+'</p>').join('')+'</div>'+
      '<div class="snav">'+(S.slide>0?'<button class="btn ink sm" data-act="iprev">Atrás</button>':'')+'<button class="btn ink sm" data-act="iskip">Saltar</button>'+
-     '<button class="btn gold big" data-primary data-act="inext">'+(last?(S.introReturn?'Volver a la partida':'Los candidatos'):'Siguiente')+IC_NEXT+'</button></div></div>'+
+     '<button class="btn gold big" data-primary data-act="inext">'+(last?(S.introReturn?'Volver a la partida':'Las candidaturas'):'Siguiente')+IC_NEXT+'</button></div></div>'+
      '<div class="pcol"><div class="pcard">'+poster(s.art[0],{lines:s.art[1],k:'i'+S.slide,boil:true,alt:'Ilustración: '+byId[s.art[0]].name+' dice '+s.art[1].join(' ')})+'</div></div></div></div>';
   }
   if(sc==='present'){
     const p=S.players[S.slide]; const c=byId[p.char]; const last=S.slide===S.players.length-1;
     return '<div class="scene sc-present" style="--c:'+c.acc+'" data-k="'+S.slide+'"><div class="pa"><div class="pcard">'+poster(p.char,{boil:true})+'</div><span class="numb" aria-hidden="true">'+(S.slide+1)+'</span></div><div class="pb">'+
-     '<div class="pbody"><div class="eyebrow">Candidato '+(S.slide+1)+' de '+S.players.length+' · juega en el turno '+(S.slide+1)+'</div><h2 class="sq">'+esc(c.name)+'</h2><div class="role">'+esc(c.role)+'</div>'+
-     '<div class="by">Lo interpreta: '+esc(p.name)+'</div><p class="ag">'+esc(c.ag)+'</p><p class="q">'+esc(c.quote)+'</p></div>'+
+     '<div class="pbody"><div class="eyebrow">Candidatura '+(S.slide+1)+' de '+S.players.length+' · juega en el turno '+(S.slide+1)+'</div><h2 class="sq">'+esc(c.name)+'</h2><div class="role">'+esc(c.role)+'</div>'+
+     '<div class="by">Cabeza de lista: '+esc(p.name)+'</div><p class="ag">'+esc(c.ag)+'</p><p class="q">'+esc(c.quote)+'</p></div>'+
      '<div class="snav">'+(S.slide>0?'<button class="btn ink sm" data-act="pprev">Atrás</button>':'')+'<button class="btn ink sm" data-act="pskip">Saltar</button>'+
      '<button class="btn gold big" data-primary data-act="pnext">'+(last?'¡A votar!':'Siguiente')+IC_NEXT+'</button></div></div></div>';
   }
@@ -433,7 +439,7 @@ function layerH(){
     const sq=sqInfo(S.card.sq); const p=cur(); const v=S.card.view;
     const artChar=sq.k==='trap'&&sq.char?sq.char:p.char; const ac=byId[artChar];
     const actor=sq.k==='trap'?E.trapRoles(S,sq.n).actor:p;
-    return shell({acc:sq.acc,no:sq.n,kd:esc(v.kindLabel)+' · turno de '+esc(p.name),title:esc(sq.t),art:artChar,cap:esc(actor.name)+' es '+esc(ac.name)+', '+esc(ac.role.toLowerCase()),
+    return shell({acc:sq.acc,no:sq.n,kd:esc(v.kindLabel)+' · turno de '+esc(p.name),title:esc(sq.t),art:artChar,cap:esc(actor.name)+', cabeza de lista de '+esc(ac.name),
       body:(v.banner?'<div class="banner'+(v.other?' other':'')+'">'+esc(v.banner)+'</div>':'')+(v.prueba?'<p><span class="hl">'+esc(v.prueba)+'</span></p>':'')+'<p>'+esc(v.text)+'</p>',
       acts:v.btns.map((b,i)=>'<button class="btn '+(b.c||'')+'"'+(i===0?' data-primary':'')+' data-act="btn" data-i="'+i+'">'+esc(b.l)+'</button>').join('')});
   }
@@ -474,7 +480,7 @@ function modalH(){
   }
   if(m.t==='info'){
     const sq=sqInfo(m.n); let body;
-    if(sq.k==='trap'&&sq.char) body='<p><b>Trampa de '+esc(byId[sq.char].name)+'.</b> Si cae quien lo interpreta, actúa y provoca el siguiente. Si cae otro, actúa '+esc(byId[sq.char].name)+' y provoca quien cayó.</p><p>'+esc(sq.x)+'</p>';
+    if(sq.k==='trap'&&sq.char) body='<p><b>Trampa de '+esc(byId[sq.char].name)+'.</b> Si cae quien lo encabeza, actúa y provoca el siguiente. Si cae otro, actúa la cabeza de lista de '+esc(byId[sq.char].name)+' y provoca quien cayó.</p><p>'+esc(sq.x)+'</p>';
     else body='<p>'+esc(sq.x)+'</p>';
     return '<div class="ov"><div class="card" role="dialog" aria-label="Casilla '+sq.n+'" style="--c:'+sq.acc+'"><div class="hdr"><span class="no">'+sq.n+'</span><h2>'+esc(sq.t)+'</h2></div><div class="sheet">'+body+'</div><div class="acts wave"><button class="btn" data-act="closem">Cerrar</button></div></div></div>';
   }
@@ -497,10 +503,10 @@ function sheetH(title,body){
   return '<div class="ov"><div class="card" role="dialog" aria-label="'+title+'" style="--c:#6E3A93"><div class="hdr"><h2>'+title+'</h2></div><div class="sheet">'+body+'</div><div class="acts wave"><button class="btn gold" data-act="closem">Cerrar</button></div></div></div>';
 }
 function rulesH(){
-  return '<h3>La regla de oro</h3><p>La mesa te da el candidato que es justo lo contrario de ti y juegas toda la partida como él. <span class="hl">Reírse está permitido. Salirse del papel, no.</span> Si alguien habla como su Yo Real, cualquiera pulsa «¡Fuera del papel!» y bebe un hidalgo.</p>'+
+  return '<h3>La regla de oro</h3><p>La mesa te pone al frente del partido que es justo lo contrario de ti y juegas toda la partida como su cabeza de lista. <span class="hl">Reírse está permitido. Salirse del papel, no.</span> Si alguien habla como su Yo Real, cualquiera pulsa «¡Fuera del papel!» y bebe un hidalgo.</p>'+
   '<h3>Es una Oca</h3><ul><li>Tiras, avanzas y haces lo que dice la casilla. La app mueve las fichas y apunta los tragos.</li>'+
   '<li><b>Casillas doradas (Oca):</b> «de escaño a escaño y tiro porque me toca». Pero toda casilla que te lleva a otra exige una prueba rápida: si la mesa no te la da por buena, te quedas donde estás. En las que te mandan atrás, la prueba sirve para librarte.</li>'+
-  '<li><b>Casillas de color (trampas):</b> llevan la cara de un candidato. Actúa ese candidato y otro jugador hace de Provocador para sacarle del papel. Si lo consigue, el Provocador avanza 1.</li>'+
+  '<li><b>Casillas de color (trampas):</b> llevan la careta de un partido. Actúa quien lo encabeza y otro jugador hace de Provocador para sacarle del papel. Si lo consigue, el Provocador avanza 1.</li>'+
   '<li><b>Casillas blancas (retos):</b> juega toda la mesa.</li>'+
   '<li>Nadie pasa de la '+REF+': en el Referéndum das tu discurso de victoria y, si la mesa vota que no te saliste del papel, ganas.</li></ul>'+
   '<h3>Mando y teclado</h3><p>El botón principal de cada paso ya viene seleccionado: pulsa OK en el mando o Intro en el teclado. Las flechas mueven la selección, Escape cierra ventanas y F pone pantalla completa.</p><h3>En el marcador</h3><p>Un hidalgo cuenta como 3 tragos y un vaso de penalti como 4. Bebed con cabeza y sin presión.</p>';
@@ -511,8 +517,8 @@ function winH(){
   for(let i=0;i<34;i++){ const k=i%4, col=cols[i%5];
     const shape = k===0 ? star(12,12,10,col,1.6) : k===1 ? '<path d="M2 15 Q7 2 12 12 T22 9" fill="none" stroke="'+col+'" stroke-width="3.5" stroke-linecap="round"/>' : k===2 ? '<path d="'+loopPath(12,12,7,7,i,1.1)+'" fill="none" stroke="'+col+'" stroke-width="3"/>' : '<path d="M5 6 L19 18 M18 5 L6 19" stroke="'+col+'" stroke-width="3.5" stroke-linecap="round"/>';
     conf+='<svg class="conf" viewBox="0 0 24 24" aria-hidden="true" style="left:'+((i*29)%100)+'%;animation-duration:'+(4+(i%6)*0.7).toFixed(1)+'s;animation-delay:-'+((i*0.53)%7).toFixed(2)+'s">'+shape+'</svg>'; }
-  return '<div class="win" role="alertdialog" aria-label="Victoria de '+esc(p.name)+'">'+(RM?'':conf)+'<div class="in"><div class="eyebrow">Escrutinio al 100 % · República Soriana</div><h1>¡Gloria al<br><span>Presidente!</span></h1>'+
-  '<p>'+esc(p.name)+', como '+esc(c.name)+', es el nuevo dictador supremo de Soria. Valladolid capitula.</p><p>Todos los demás: terminaos los vasos de penalti y <span class="hl">reverencia formal</span>.</p>'+
+  return '<div class="win" role="alertdialog" aria-label="Victoria de '+esc(p.name)+'">'+(RM?'':conf)+'<div class="in"><div class="eyebrow">Escrutinio al 100 % · República Soriana</div><h1>¡Soria<br><span>es suya!</span></h1>'+
+  '<p>'+esc(p.name)+' y '+esc(c.name)+' toman el poder absoluto de Soria. Valladolid capitula.</p><p>Todos los demás: terminaos los vasos de penalti y <span class="hl">reverencia formal</span>.</p>'+
   '<div class="row"><button class="btn gold big" data-primary data-act="rematch">Revancha'+IC_NEXT+'</button><button class="btn ink" data-act="title">Portada</button></div></div>'+
   '<div class="pw"><div class="pcard">'+poster(p.char,{boil:true,crown:true,lines:['¡VIVA','SORIA LIBRE!'],k:'win',alt:esc(c.name)+' coronado'})+'</div></div></div>';
 }

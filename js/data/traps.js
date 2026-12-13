@@ -11,7 +11,7 @@ export const TRAPS = {
     { s: 'El chalet', t: 'El Chalet con Piscina',
       x: 'El Provocador te enseña tu chalet con piscina y jardín (imaginario). Tienes 20 segundos para defender que no es casta, sino «una vivienda digna con jardín colectivizable». Si admites que es un casoplón, vaso de penalti.', pen: [PEN] },
     { s: 'Carlismo', t: 'Homenaje al Carlismo Tradicional',
-      x: 'Los carlistas sacan las boinas delante de ti. Grita asqueado que eso es fascismo feudal mientras el Provocador canta «Dios, Patria y Rey». Si te unes al canto o le das la razón, vaso de penalti.', pen: [PEN] },
+      x: 'Los carlistas sacan las boinas delante de ti. Grita con asco que eso es fascismo feudal mientras el Provocador canta «Dios, Patria y Rey». Si te unes al canto o le das la razón, vaso de penalti.', pen: [PEN] },
     { s: 'Expropiación', t: 'Exprópiese el Bar',
       x: 'Anuncia la colectivización del bar donde estáis: las cañas pasan a ser del pueblo. El Provocador, como dueño, te pide que pagues la ronda. Si pagas, defiendes la propiedad privada o dices «hombre, visto así…», hidalgo.', pen: [HID] },
   ],
@@ -39,7 +39,7 @@ export const TRAPS = {
     { s: 'Braveheart', t: 'El Braveheart del Duero',
       x: 'Arenga épica de 15 segundos: Soria contra Valladolid, con la cara pintada imaginaria. El Provocador te interrumpe preguntando si en Valladolid se tapea bien. Si reconoces algo bueno de Valladolid, vaso de penalti.', pen: [PEN] },
     { s: 'La calva', t: 'Rutina de Calva Coreana',
-      x: 'El Provocador te pregunta, muy interesado, cómo consigues esa calva tan brillante. Explica que es pura disciplina militar y no diez pasos de skincare coreano. Si le recomiendas un producto o le pides su crema, bebes 4.', pen: [{ drink: 4 }] },
+      x: 'El Provocador te pregunta, con muchísimo interés, cómo consigues esa calva tan brillante. Explica que es pura disciplina militar y no diez pasos de skincare coreano. Si le recomiendas un producto o le pides su crema, bebes 4.', pen: [{ drink: 4 }] },
   ],
   pablo: [
     { s: 'Privatización', t: 'La Privatización Algorítmica',
@@ -85,7 +85,7 @@ export const TRAPS = {
     { s: 'Ducha fría', t: 'La Ducha Fría de las 4:30',
       x: 'Explica tu rutina de alto rendimiento: madrugón a las 4:30, ducha helada y cero emociones. Mientras, el Provocador te cuenta el final de película más triste que conozca. Si se te nota la emoción, bebes 4.', pen: [{ drink: 4 }] },
     { s: 'Cita a ciegas', t: 'La Cita a Ciegas en la Dehesa',
-      x: 'El Provocador te ha invitado a una cita y te pregunta qué sientes. Contesta solo con frases de Marco Aurelio, o con lo que tú creas que dijo. Si te pones tierno o dices «yo también», vaso de penalti.', pen: [PEN] },
+      x: 'El Provocador te ha invitado a una cita y te pregunta qué sientes. Contesta solo con frases de Marco Aurelio, o con lo que tú creas que dijo. Si te ablandas o dices «yo también», vaso de penalti.', pen: [PEN] },
     { s: 'Cumplidos', t: 'La Ronda de Cumplidos',
       x: 'Empezando por el Provocador, cada jugador te dice mirándote a los ojos algo bonito y sincero de ti. Tú solo puedes responder «Irrelevante. Memento mori.» Si das las gracias, devuelves un cumplido o se te escapa un «ay, qué mono», vaso de penalti.', pen: [PEN] },
   ],
@@ -93,7 +93,7 @@ export const TRAPS = {
 
 TRAPS.animalista = [
   { s: 'Ley Anti-Caza', t: 'La Ley Anti-Caza',
-    x: 'Da un discurso emocionado exigiendo fundir todas las escopetas de Soria y dar DNI a los jabalíes. El Provocador te enseña sus fotos de caza imaginarias. Si se te escapa un «hombre, el jabalí en salsa…», vaso de penalti.', pen: [PEN] },
+    x: 'Da un discurso lleno de emoción exigiendo fundir todas las escopetas de Soria y dar DNI a los jabalíes. El Provocador te enseña sus fotos de caza imaginarias. Si se te escapa un «hombre, el jabalí en salsa…», vaso de penalti.', pen: [PEN] },
   { s: 'El incendio', t: 'El Incendio del Edificio',
     x: 'Arde un edificio: dentro hay una abuela y un hámster. El Provocador te pregunta a quién salvas. Tienes 20 segundos para defender el rescate del hámster. Si dudas o hablas de la abuela con cariño, vaso de penalti.', pen: [PEN] },
   { s: 'El torrezno', t: 'El Funeral del Torrezno',
