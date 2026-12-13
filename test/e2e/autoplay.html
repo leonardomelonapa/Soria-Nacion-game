@@ -89,7 +89,12 @@ function step() {
         if (!R.changed && Math.random() < 0.5) { R.changed = true; return click(pick(all('[data-act="rchange"]'))); }
         return click($('[data-act="start"]'));
       case 'assign': return click(pick(all('[data-act="assignchar"]')));
-      case 'sc-intro': return click($('[data-act="iskip"]'));
+      case 'sc-intro': {
+        // until=intro&slide=N para pararse en la diapositiva N (1..)
+        if (UNTIL === 'intro') { const n = +(Q.get('slide') || 1); const cur = +($('.sc-intro .meta span:last-child').textContent.split('/')[0]);
+          return cur >= n ? finish('parada') : click($('[data-act="inext"]')); }
+        return click($('[data-act="iskip"]'));
+      }
       case 'sc-present': return click($('[data-act="pskip"]'));
       case 'overview': turns++; if (turns > 600) return finish('partida demasiado larga'); return click($('[data-act="tozoom"]'));
       case 'zoom': return click($('[data-act="roll"]'));
