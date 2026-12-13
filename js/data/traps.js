@@ -8,8 +8,8 @@ import { PEN, HID } from './board.js';
 
 export const TRAPS = {
   patch: [
-    { s: 'Ley Anti-Caza', t: 'La Ley Animalista Anti-Caza',
-      x: 'Da un discurso emocionado defendiendo los derechos de los jabalíes y exigiendo fundir las escopetas. El Provocador te enseña sus fotos de caza imaginarias. Si defiendes el campo tradicional o te sale el cazador, vaso de penalti.', pen: [PEN] },
+    { s: 'El chalet', t: 'El Chalet con Piscina',
+      x: 'El Provocador te enseña tu chalet con piscina y jardín (imaginario). Tienes 20 segundos para defender que no es casta, sino «una vivienda digna con jardín colectivizable». Si admites que es un casoplón, vaso de penalti.', pen: [PEN] },
     { s: 'Carlismo', t: 'Homenaje al Carlismo Tradicional',
       x: 'Los carlistas sacan las boinas delante de ti. Grita asqueado que eso es fascismo feudal mientras el Provocador canta «Dios, Patria y Rey». Si te unes al canto o le das la razón, vaso de penalti.', pen: [PEN] },
     { s: 'Expropiación', t: 'Exprópiese el Bar',
@@ -38,6 +38,8 @@ export const TRAPS = {
       x: 'Exige mano dura, golpea la mesa con una botella vacía y grita consignas con cara de psicópata. El Provocador te pide que le expliques la Agenda 2030 con calma. Si te ablandas o le das un argumento sensato, bebes 4.', pen: [{ drink: 4 }] },
     { s: 'Braveheart', t: 'El Braveheart del Duero',
       x: 'Arenga épica de 15 segundos: Soria contra Valladolid, con la cara pintada imaginaria. El Provocador te interrumpe preguntando si en Valladolid se tapea bien. Si reconoces algo bueno de Valladolid, vaso de penalti.', pen: [PEN] },
+    { s: 'La calva', t: 'Rutina de Calva Coreana',
+      x: 'El Provocador te pregunta, muy interesado, cómo consigues esa calva tan brillante. Explica que es pura disciplina militar y no diez pasos de skincare coreano. Si le recomiendas un producto o le pides su crema, bebes 4.', pen: [{ drink: 4 }] },
   ],
   pablo: [
     { s: 'Privatización', t: 'La Privatización Algorítmica',
@@ -88,5 +90,14 @@ export const TRAPS = {
       x: 'Empezando por el Provocador, cada jugador te dice mirándote a los ojos algo bonito y sincero de ti. Tú solo puedes responder «Irrelevante. Memento mori.» Si das las gracias, devuelves un cumplido o se te escapa un «ay, qué mono», vaso de penalti.', pen: [PEN] },
   ],
 };
+
+TRAPS.animalista = [
+  { s: 'Ley Anti-Caza', t: 'La Ley Anti-Caza',
+    x: 'Da un discurso emocionado exigiendo fundir todas las escopetas de Soria y dar DNI a los jabalíes. El Provocador te enseña sus fotos de caza imaginarias. Si se te escapa un «hombre, el jabalí en salsa…», vaso de penalti.', pen: [PEN] },
+  { s: 'El incendio', t: 'El Incendio del Edificio',
+    x: 'Arde un edificio: dentro hay una abuela y un hámster. El Provocador te pregunta a quién salvas. Tienes 20 segundos para defender el rescate del hámster. Si dudas o hablas de la abuela con cariño, vaso de penalti.', pen: [PEN] },
+  { s: 'El torrezno', t: 'El Funeral del Torrezno',
+    x: 'El Provocador te describe un torrezno de Soria recién hecho, crujiente y humeante. Tú exiges para el cerdo un funeral de Estado con minuto de silencio. Si se te hace la boca agua o dices «uno no hace daño», bebes 4.', pen: [{ drink: 4 }] },
+];
 
 export const TRAP_POOL_SIZES = Object.fromEntries(Object.entries(TRAPS).map(([k, v]) => [k, v.length]));

@@ -49,4 +49,6 @@ export const PROFILES = {
   fermin:  { E: 0.3,  T: 0.5,  C: -1,   S: -0.5 },
   luna:    { E: -0.3, T: -0.7, C: 1,    S: 1 },
   aurelio: { E: 0.5,  T: 0.3,  C: 0,    S: -1 },
+  // Progresista pero fría con las personas: le toca a quien es tradicional, de pueblo y muy de su gente.
+  animalista: { E: -0.2, T: -0.7, C: 0.3, S: -0.7 },
 };
