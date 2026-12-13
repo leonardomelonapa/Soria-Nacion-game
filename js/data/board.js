@@ -17,12 +17,27 @@ export const PEN = { drink: 4, lbl: 'un vaso de penalti' };
 export const HID = { drink: 3, lbl: 'un hidalgo' };
 const ok = (l, e) => ({ l: l || 'Hecho', e: e || [] });
 
-// Escaño = la oca del juego: tirada extra. (Probado en simulación: saltar de escaño
-// en escaño acortaba demasiado la partida; con 4 jugadores bajaba a ~5 rondas.)
-const escano = n => ({
-  n, k: 'oca', s: 'Escaño', t: 'Escaño',
-  x: '¡Escaño! Tiro porque me toca.',
-  auto: [{ again: 1 }],
+// Pruebas rápidas para las casillas de salto. La app elige una al azar cada vez.
+// Si la mesa da la prueba por buena, saltas; si no, te quedas donde estás.
+// (Simulado: con ~50 % de éxito, 4 jugadores juegan ~8 rondas. Saltar sin prueba dejaba ~5.)
+export const PRUEBAS_ESCANO = [
+  'Promesas: suelta tres promesas electorales de tu personaje en 10 segundos, sin repetir ni titubear.',
+  'Eslogan: inventa en 10 segundos un eslogan de campaña que rime con «Soria». La mesa decide si vale.',
+  'Trabalenguas: di «Anotop At» cinco veces seguidas, rápido y sin trabarte.',
+  'Aplauso: tienes 10 segundos para arrancarle un aplauso a la mesa con un argumento de tu personaje.',
+  'Imitación: imita a un político conocido. Si la mesa adivina quién es en 10 segundos, lo consigues.',
+  'Insultos parlamentarios: dedica tres insultos al jugador que elijas sin decir ni una palabrota, en 10 segundos.',
+  'Rueda de prensa: la mesa te hace una pregunta incómoda y respondes durante 10 segundos sin decir «sí» ni «no».',
+  'Saludo oficial: inventa el saludo de tu partido (gesto y grito) y consigue que toda la mesa lo repita a la primera.',
+];
+
+// Escaño = la oca del juego: «de escaño a escaño y tiro porque me toca», pero solo si superas la prueba.
+const escano = (n, next) => ({
+  n, k: 'oca', s: 'Escaño', t: 'Escaño', prueba: PRUEBAS_ESCANO,
+  x: next ? 'De escaño a escaño y tiro porque me toca… si superas la prueba. Si no, te quedas aquí.'
+          : 'Último escaño: si superas la prueba, tiro porque me toca. Si no, te quedas aquí.',
+  b: [ok(next ? 'Superada: salta a la ' + next + ' y tira' : 'Superada: tira otra vez', next ? [{ to: next }, { again: 1 }] : [{ again: 1 }]),
+      ok('No la superó: se queda')],
 });
 const trap = n => ({ n, k: 'trap' });
 
@@ -41,11 +56,11 @@ export const BOARD = [
     x: 'Sesión de control. Tienes 15 segundos para insultar a quien quieras usando solo nombres de frutas, con toda la mala leche. Si la mesa aplaude, el insultado bebe 2. Si se te escapa un insulto de verdad, bebes tú 2.',
     b: [{ l: 'La mesa aplaudió', pick: [{ drink: 2 }], px: 1, pickT: '¿A quién insultaste?', e: [] }, ok('Se le escapó un insulto', [{ drink: 2 }]), ok('Ni fu ni fa')] },
 
-  escano(5),
+  escano(5, 10),
 
   { n: 6, k: 'oca', s: 'El Falcon', t: 'El Falcon',
-    x: 'Coges el avión oficial para ir a un concierto. Vuelas directo a la casilla 12.',
-    auto: [{ to: 12 }] },
+    x: 'Quieres coger el avión oficial para ir a un concierto. Tienes 15 segundos para justificar ante la prensa (la mesa) por qué el viaje era imprescindible. Si te lo compran, vuelas a la 12. Si no, te quedas en tierra.',
+    b: [ok('Se lo compran: vuela a la 12', [{ to: 12 }]), ok('No cuela: se queda')] },
 
   trap(7),
 
@@ -54,7 +69,7 @@ export const BOARD = [
     b: [{ l: 'Ya hay perdedor', pick: [{ drink: 3 }, { mv: -1 }], pickT: '¿Quién dimitió?', e: [] }] },
 
   trap(9),
-  escano(10),
+  escano(10, 15),
   trap(11),
 
   { n: 12, k: 'reto', s: 'No dormiría tranquilo', t: 'No Dormiría Tranquilo',
@@ -66,11 +81,11 @@ export const BOARD = [
     auto: [{ skip: 1 }] },
 
   trap(14),
-  escano(15),
+  escano(15, 20),
 
   { n: 16, k: 'oca', s: 'Encuesta del CIS', t: 'Encuesta del CIS',
-    x: 'La encuesta te da ganador por goleada. Subes a la casilla 28.',
-    auto: [{ to: 28 }] },
+    x: 'Cocina la encuesta: en 15 segundos convence a la mesa de que vas ganando por goleada. Si al menos la mitad levanta la mano, subes a la 28. Si no, te quedas donde estás.',
+    b: [ok('La mitad o más le cree: sube a la 28', [{ to: 28 }]), ok('No cuela: se queda')] },
 
   { n: 17, k: 'reto', s: '¿Por qué no te callas?', t: '¿Por Qué No Te Callas?',
     x: 'Cumbre internacional. Señala a un jugador y suéltale «¿por qué no te callas?». No puede hablar hasta tu próximo turno. Cada vez que hable, bebe 1.',
@@ -78,7 +93,7 @@ export const BOARD = [
 
   trap(18),
   trap(19),
-  escano(20),
+  escano(20, 25),
 
   { n: 21, k: 'oca', s: 'Sobremesa', t: 'La Sobremesa de la Moción',
     x: 'Mientras debaten tu moción de censura, tú te vas de sobremesa al restaurante y tu bolso ocupa el escaño. No sales hasta que otro jugador caiga aquí y te releve.',
@@ -91,7 +106,7 @@ export const BOARD = [
     b: [ok('Bebió media mesa o más: avanza 1', [{ mv: 1 }]), ok('Bebieron unos pocos'), ok('Nadie bebió', [{ drink: 3 }])] },
 
   trap(24),
-  escano(25),
+  escano(25, 30),
 
   { n: 26, k: 'reto', s: 'Partygate', t: 'Partygate en Downing Street',
     x: 'Fiesta clandestina en pleno confinamiento. Todos dais un trago a escondidas, sin que te vea. Luego señalas a quien has pillado bebiendo: ese bebe otro.',
@@ -99,15 +114,15 @@ export const BOARD = [
         ok('No pilló a nadie: bebe 2', [{ drink: 1, who: 'others' }, { drink: 2 }])] },
 
   { n: 27, k: 'oca', s: 'Botón equivocado', t: 'Me He Equivocado de Botón',
-    x: 'Votación telemática: pulsas el botón equivocado y salvas la ley de tus rivales. Vuelves a la 18.',
-    auto: [{ to: 18 }] },
+    x: 'Votación telemática: pulsas el botón equivocado y salvas la ley de tus rivales. Tienes 15 segundos para explicar a la mesa que lo hiciste a propósito, sin admitir el error. Si cuela, te quedas. Si no, vuelves a la 18.',
+    b: [ok('Coló: se queda'), ok('No coló: vuelve a la 18', [{ to: 18 }])] },
 
   { n: 28, k: 'oca', s: 'Encuesta del CIS', t: 'La Encuesta de Verdad',
-    x: 'Llega el resultado real y no era para tanto. Bajas a la 16.',
-    auto: [{ to: 16 }] },
+    x: 'Llega el resultado real y no era para tanto. Desmiéntelo en 15 segundos con datos inventados y total seguridad. Si la mesa te cree, te quedas. Si no, bajas a la 16.',
+    b: [ok('Le creen: se queda'), ok('No le creen: baja a la 16', [{ to: 16 }])] },
 
   trap(29),
-  escano(30),
+  escano(30, 35),
 
   { n: 31, k: 'reto', s: 'Mitin fugaz', t: 'El Mitin Fugaz',
     x: 'Apareces en la plaza con media policía buscándote, das un mitin de un minuto y desapareces entre la gente. Tira el dado: si sale par, te esfumas y avanzas 2. Si sale impar, te pillan y vas al calabozo.',
@@ -123,11 +138,11 @@ export const BOARD = [
     x: 'Debate presidencial. Tienes 20 segundos para defender con total convicción que en Valladolid se comen los perros y los gatos. La mesa vota: si te cree, avanzas 2. Si no, bebes 3.',
     b: [ok('Le creen', [{ mv: 2 }]), ok('No le creen', [{ drink: 3 }])] },
 
-  escano(35),
+  escano(35, null),
 
   { n: 36, k: 'oca', s: 'Moción de censura', t: 'Moción de Censura',
-    x: '«A casa, que ya es hora». Te tumban en el Congreso y vuelves a la Salida.',
-    auto: [{ to: 1 }] },
+    x: 'Te presentan una moción de censura. Defiéndete con un discurso de 20 segundos y la mesa vota. Si te salvas, te quedas. Si no, «a casa, que ya es hora»: vuelves a la Salida.',
+    b: [ok('Se salva: se queda'), { l: 'A casa: vuelve a la Salida', c: 'fraud', e: [{ to: 1 }] }] },
 
   trap(37),
 

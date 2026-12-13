@@ -59,7 +59,9 @@ function step() {
     if (UNTIL === 'board' && sc === 'overview' && turns > 6) return finish('parada');
     if (sc === 'sc-card') {
       const no = +($('.sc-card .no') || {}).textContent; R.visited[no] = (R.visited[no] || 0) + 1;
-      const isTrap = !!$('.sc-card .banner');
+      const banner = ($('.sc-card .banner') || {}).textContent || '';
+      if (UNTIL === 'prueba' && /Prueba/.test(banner)) return finish('parada');
+      const isTrap = /Trampa|trampa|actúa/.test(banner);
       if (UNTIL === 'card' && !isTrap) return finish('parada');
       if (UNTIL === 'trap' && isTrap) return finish('parada');
       if (UNTIL === 'oca' && $('[data-act="after"]') && $('.sc-card .lines') && /Escaño|Falcon|CIS|Sobremesa|Moción|Botón|Reflexión/.test($('.sc-card h2').textContent)) return finish('parada');

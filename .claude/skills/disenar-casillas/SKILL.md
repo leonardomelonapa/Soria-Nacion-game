@@ -6,7 +6,7 @@ description: Diseñar, reescribir o auditar casillas, trampas y retos de Soria N
 # Diseñar casillas de Soria Nación
 
 ## Tipos de casilla
-- **Oca** (`k:'oca'`, dorada): regla clásica de la Oca con disfraz político. Se resuelve sola con `auto`. Texto de una o dos frases.
+- **Oca** (`k:'oca'`, dorada): regla clásica de la Oca con disfraz político. Si te mueve a otra casilla, exige una prueba rápida (10–20 s, la mesa juzga); si no mueve, se resuelve sola con `auto`. Las pruebas de escaño están en `PRUEBAS_ESCANO`.
 - **Trampa** (`traps.js`): reto de actuación para un personaje concreto. Actúa ese personaje; el **Provocador** intenta sacarle del papel.
 - **Reto** (`k:'reto'`, blanca): juega toda la mesa. Máximo 3 botones.
 

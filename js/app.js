@@ -199,11 +199,12 @@ function openSquare(p){
     showResult(ctx,{pre:sq.x,sq:sq.n}); return;
   }
   const view=viewFor(sqInfo(sq.n));
+  if(sq.prueba){ view.banner='Prueba de escaño'; view.prueba=sq.prueba[Math.floor(Math.random()*sq.prueba.length)]; }
   S.card={sq:sq.n,view:view,btns:view.btns}; S.scene='card'; S.lock=false;
   save(); render();
 }
 function viewFor(sq){
-  const kindLabel={start:'Salida',trap:'Casilla trampa',end:'Meta',ref:'Referéndum',reto:'Reto de mesa'}[sq.k]||'Casilla';
+  const kindLabel={start:'Salida',trap:'Casilla trampa',end:'Meta',ref:'Referéndum',reto:'Reto de mesa',oca:'Casilla de Oca'}[sq.k]||'Casilla';
   let text=sq.x||'', banner=null, other=false, btns=sq.b||[];
   if(sq.k==='trap'){
     const r=E.trapRoles(S,sq.n); const owner=byId[r.char].name;
@@ -410,7 +411,7 @@ function layerH(){
     const artChar=sq.k==='trap'&&sq.char?sq.char:p.char; const ac=byId[artChar];
     const actor=sq.k==='trap'?E.trapRoles(S,sq.n).actor:p;
     return shell({acc:sq.acc,no:sq.n,kd:esc(v.kindLabel)+' · turno de '+esc(p.name),title:esc(sq.t),art:artChar,cap:esc(actor.name)+' es '+esc(ac.name)+', '+esc(ac.role.toLowerCase()),
-      body:(v.banner?'<div class="banner'+(v.other?' other':'')+'">'+esc(v.banner)+'</div>':'')+'<p>'+esc(v.text)+'</p>',
+      body:(v.banner?'<div class="banner'+(v.other?' other':'')+'">'+esc(v.banner)+'</div>':'')+(v.prueba?'<p><span class="hl">'+esc(v.prueba)+'</span></p>':'')+'<p>'+esc(v.text)+'</p>',
       acts:v.btns.map((b,i)=>'<button class="btn '+(b.c||'')+'"'+(i===0?' data-primary':'')+' data-act="btn" data-i="'+i+'">'+esc(b.l)+'</button>').join('')});
   }
   if(sc==='result'){
@@ -475,7 +476,7 @@ function sheetH(title,body){
 function rulesH(){
   return '<h3>La regla de oro</h3><p>La mesa te da el candidato que es justo lo contrario de ti y juegas toda la partida como él. <span class="hl">Reírse está permitido. Salirse del papel, no.</span> Si alguien habla como su Yo Real, cualquiera pulsa «¡Fuera del papel!» y bebe un hidalgo.</p>'+
   '<h3>Es una Oca</h3><ul><li>Tiras, avanzas y haces lo que dice la casilla. La app mueve las fichas y apunta los tragos.</li>'+
-  '<li><b>Casillas doradas (Oca):</b> se resuelven solas. «¡Escaño! Tiro porque me toca».</li>'+
+  '<li><b>Casillas doradas (Oca):</b> «de escaño a escaño y tiro porque me toca». Pero toda casilla que te lleva a otra exige una prueba rápida: si la mesa no te la da por buena, te quedas donde estás. En las que te mandan atrás, la prueba sirve para librarte.</li>'+
   '<li><b>Casillas de color (trampas):</b> llevan la cara de un candidato. Actúa ese candidato y otro jugador hace de Provocador para sacarle del papel. Si lo consigue, el Provocador avanza 1.</li>'+
   '<li><b>Casillas blancas (retos):</b> juega toda la mesa.</li>'+
   '<li>Nadie pasa de la '+REF+': en el Referéndum das tu discurso de victoria y, si la mesa vota que no te saliste del papel, ganas.</li></ul>'+

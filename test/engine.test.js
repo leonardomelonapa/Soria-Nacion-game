@@ -62,17 +62,26 @@ test('con 4 jugadores, cada uno recibe 3 textos de trampa distintos', () => {
   Object.values(by).forEach(s => assert.equal(s.size, 3));
 });
 
-test('escaño: tiro porque me toca (tirada extra, sin salto)', () => {
+test('escaño: con la prueba superada salta al siguiente y tira; si no, se queda', () => {
   const st = game(); const p = st.players[0]; p.pos = 5;
-  const ctx = E.applyEffects(st, BOARD[4].auto);
-  assert.equal(p.pos, 5); assert.equal(ctx.again, true); assert.equal(ctx.resolve, null);
+  const [ok, ko] = BOARD[4].b;
+  let ctx = E.applyEffects(st, ko.e); assert.equal(p.pos, 5); assert.equal(ctx.again, false);
+  ctx = E.applyEffects(st, ok.e); assert.equal(p.pos, 10); assert.equal(ctx.again, true); assert.equal(ctx.resolve, null);
+  assert.ok(BOARD[4].prueba.length >= 6, 'hay variedad de pruebas');
 });
 
-test('Falcon y CIS saltan sin activar la casilla destino', () => {
+test('toda casilla que mueve a otra casilla exige prueba (nada se resuelve solo con un salto)', () => {
+  BOARD.filter(sq => sq.auto).forEach(sq => assert.ok(!sq.auto.some(e => e.to || e.go), 'casilla ' + sq.n + ' salta sin prueba'));
+  const jumps = BOARD.filter(sq => (sq.b || []).some(b => (b.e || []).some(e => e.to)));
+  assert.deepEqual(jumps.map(sq => sq.n), [5, 6, 10, 15, 16, 20, 25, 27, 28, 30, 36]);
+  jumps.forEach(sq => assert.ok(sq.b.some(b => !(b.e || []).some(e => e.to)), 'casilla ' + sq.n + ' necesita salida sin salto'));
+});
+
+test('Falcon y CIS: si superas la prueba saltas, sin activar la casilla destino', () => {
   const st = game(); const p = st.players[0]; p.pos = 6;
-  let ctx = E.applyEffects(st, BOARD[5].auto); assert.equal(p.pos, 12); assert.equal(ctx.again, false); assert.equal(ctx.resolve, null);
-  p.pos = 16; E.applyEffects(st, BOARD[15].auto); assert.equal(p.pos, 28);
-  E.applyEffects(st, BOARD[27].auto); assert.equal(p.pos, 16);
+  let ctx = E.applyEffects(st, BOARD[5].b[0].e); assert.equal(p.pos, 12); assert.equal(ctx.again, false); assert.equal(ctx.resolve, null);
+  p.pos = 16; E.applyEffects(st, BOARD[15].b[0].e); assert.equal(p.pos, 28);
+  E.applyEffects(st, BOARD[27].b[1].e); assert.equal(p.pos, 16);
 });
 
 test('no se puede pasar del Referéndum', () => {

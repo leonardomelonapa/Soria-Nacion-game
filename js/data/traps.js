@@ -84,8 +84,8 @@ export const TRAPS = {
       x: 'Explica tu rutina de alto rendimiento: madrugón a las 4:30, ducha helada y cero emociones. Mientras, el Provocador te cuenta el final de película más triste que conozca. Si se te nota la emoción, bebes 4.', pen: [{ drink: 4 }] },
     { s: 'Cita a ciegas', t: 'La Cita a Ciegas en la Dehesa',
       x: 'El Provocador te ha invitado a una cita y te pregunta qué sientes. Contesta solo con frases de Marco Aurelio, o con lo que tú creas que dijo. Si te pones tierno o dices «yo también», vaso de penalti.', pen: [PEN] },
-    { s: 'La story', t: 'Alguien Ha Visto Tu Story',
-      x: 'Recita tu filosofía: «las emociones son de débiles». Mientras, el Provocador te enseña en su móvil que alguien ha visto tu story. Si preguntas quién o reaccionas con ilusión, bebes 3.', pen: [{ drink: 3 }] },
+    { s: 'Cumplidos', t: 'La Ronda de Cumplidos',
+      x: 'Empezando por el Provocador, cada jugador te dice mirándote a los ojos algo bonito y sincero de ti. Tú solo puedes responder «Irrelevante. Memento mori.» Si das las gracias, devuelves un cumplido o se te escapa un «ay, qué mono», vaso de penalti.', pen: [PEN] },
   ],
 };
 
