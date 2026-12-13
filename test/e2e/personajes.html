@@ -18,7 +18,7 @@
 <!-- Galería para revisar los dibujos de js/data/characters.js (cuerpo entero y recorte de cabeza). Requiere `npm start`. -->
 <div class="g" id="g"></div>
 <script type="module">
-import { CHARACTERS } from '../../js/data/characters.js';
+import { CHARACTERS } from '/js/data/characters.js';
 const only = new URLSearchParams(location.search).get('ids'); // p. ej. ?ids=leo,animalista
 document.getElementById('g').innerHTML = CHARACTERS.filter(c => !only || only.split(',').includes(c.id)).map(c =>
   '<div class="c"><svg class="full" viewBox="0 0 460 330">' + c.svg + '</svg>' +

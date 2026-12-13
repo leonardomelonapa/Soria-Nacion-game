@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as E from '../js/engine.js';
-import { BOARD, SIZE, REF, JAIL, POZO, ESCANOS, TRAP_SQUARES } from '../js/data/board.js';
-import { TRAPS, TRAP_POOL_SIZES } from '../js/data/traps.js';
-import { CHARACTERS } from '../js/data/characters.js';
-import { QUESTIONS, PROFILES } from '../js/data/quiz.js';
+import * as E from '../public/js/engine.js';
+import { BOARD, SIZE, REF, JAIL, POZO, ESCANOS, TRAP_SQUARES } from '../public/js/data/board.js';
+import { TRAPS, TRAP_POOL_SIZES } from '../public/js/data/traps.js';
+import { CHARACTERS } from '../public/js/data/characters.js';
+import { QUESTIONS, PROFILES } from '../public/js/data/quiz.js';
 
 const seq = vals => { let i = 0; return () => vals[i++ % vals.length]; };
 const game = (chars = ['patch', 'elisa', 'leo']) => {

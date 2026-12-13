@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Vista móvil</title>
+<style>html,body{margin:0;background:#888}iframe{border:0;width:390px;height:844px;display:block;background:#fff}</style></head>
+<body>
+<!-- Muestra cualquier URL a tamaño de móvil (para capturas con Chrome sin ventana, que no baja de ~500 px).
+     Uso: /test/e2e/movil.html?src=http://localhost:8787/&h=2400 -->
+<iframe id="f"></iframe>
+<script>
+const q = new URLSearchParams(location.search);
+const f = document.getElementById('f');
+if (q.get('h')) f.style.height = q.get('h') + 'px';
+f.src = q.get('src') || '/';
+</script>
+</body></html>

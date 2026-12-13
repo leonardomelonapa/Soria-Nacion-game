@@ -5,6 +5,7 @@ import { BOARD, SIZE, REF, JAIL, POZO } from './data/board.js';
 import { TRAPS, TRAP_POOL_SIZES } from './data/traps.js';
 import { INTRO } from './data/intro.js';
 import { QUESTIONS, PROFILES } from './data/quiz.js';
+import { SITE } from './site-config.js';
 import * as E from './engine.js';
 
 const ROOT=document.getElementById('sn');
@@ -144,7 +145,7 @@ function runButton(b, picked){
 }
 function afterResult(){
   const ctx=S.result.ctx; const self=cur();
-  if(ctx.win){ S.over=ctx.win.id; save(); render(); return; }
+  if(ctx.win){ S.over=ctx.win.id; track('end',{players:S.players.length,mins:Math.round((Date.now()-(S.startedAt||Date.now()))/60000),winner:ctx.win.char}); save(); render(); return; }
   if(ctx.resolve){ const p=ctx.resolve; panTo(p.name+' salta a la casilla '+p.pos, ()=>openSquare(p), 1700); return; }
   const then = ctx.again ? ()=>{ S.scene='zoom'; S.lock=false; save(); render(); } : nextTurn;
   if(self.pos!==ctx.from){ panTo(self.jail ? self.name+' entra en el calabozo' : self.name+' queda en la casilla '+self.pos, then, 1700); return; }
@@ -529,7 +530,7 @@ function render(){
   if(S.screen!=='game'){
     built=false; lastHud=lastLayer=lastTop=null; lastCam='';
     root.style.removeProperty('--bar');
-    root.innerHTML=(S.screen==='title'?titleH():setupH())+(S.modal?'<div id="sn-top">'+modalH()+'</div>':'');
+    root.innerHTML=(S.screen==='gate'?gateH():S.screen==='title'?titleH():setupH())+(S.modal?'<div id="sn-top">'+modalH()+'</div>':'');
     afterRender(fid); return;
   }
   const cols=colsNow();
@@ -588,6 +589,7 @@ function startGame(){
   S.setup.assign=null;
   S.cur=0; S.notes=[]; S.log=[]; S.modal=null; S.over=null; S.lock=false; S.card=null; S.result=null;
   built=false; S.screen='game'; S.scene='intro'; S.slide=0; S.introReturn=false; S.turnKey++;
+  S.startedAt=Date.now(); track('start',{players:list.length,chars:list.map(x=>x.char)});
   save(); render();
 }
 /** Corrección manual: da el personaje al jugador a.i; si lo tenía otro, se intercambian. */
@@ -603,6 +605,43 @@ function rematch(){
   S.cur=0; S.notes=[]; S.log=[]; S.modal=null; S.over=null; S.lock=false; S.card=null; S.result=null;
   S.scene='present'; S.slide=0; S.turnKey++;
   save(); render();
+}
+/* ====================================================== beta privada: invitación y eventos anónimos */
+const ACCESS_KEY='sn-acceso';
+const isLocal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+function accessCode(){ try{ return localStorage.getItem(ACCESS_KEY); }catch(e){ return null; } }
+/** En local, ?dev=1 se salta la invitación (lo usa el arnés de pruebas). */
+const hasAccess = () => !!accessCode() || (isLocal && new URLSearchParams(location.search).has('dev'));
+/** Evento anónimo para medir la beta. Nunca envía nombres de jugadores. */
+function track(t,data){
+  if(isLocal && new URLSearchParams(location.search).has('dev')) return;
+  try{ fetch('/api/event',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({t:t,code:accessCode(),data:data}),keepalive:true}).catch(()=>{}); }catch(e){}
+}
+function gateH(){
+  const g=S.gate;
+  return '<div class="setup paper gate"><header><div><div class="eyebrow">Beta privada · '+SITE.plazasBeta+' plazas</div><h2>¿Tienes invitación?</h2></div>'+
+  '<p>Soria Nación está en pruebas. Si te han invitado, escribe tu código. Si no, pídelo por TikTok a <b>'+esc(SITE.tiktok)+'</b> o apúntate a la lista de espera.</p></header>'+
+  '<div class="scroll"><form class="gform" data-gate>'+
+    '<label class="glbl" for="gcode">Código de invitación</label>'+
+    '<input type="text" id="gcode" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="SORIA-XXXX" value="'+esc(g.code)+'">'+
+    '<label class="sw"><input type="checkbox" id="gadult" '+(g.adult?'checked':'')+'> Tengo 18 años o más</label>'+
+    (g.err?'<p class="warn" role="alert">'+esc(g.err)+'</p>':'')+
+    '<button class="btn gold big" data-primary type="submit" '+(g.busy?'disabled':'')+'>'+(g.busy?'Comprobando…':'Entrar'+IC_NEXT)+'</button>'+
+  '</form><p class="gnote"><a href="/">¿No tienes invitación? Apúntate a la lista de espera</a> · <a href="'+esc(SITE.tiktokUrl)+'" target="_blank" rel="noopener">Pídela en TikTok</a></p></div></div>';
+}
+async function submitGate(){
+  const g=S.gate; const code=(document.getElementById('gcode')||{}).value||g.code; g.code=code.trim().toUpperCase();
+  g.adult=!!(document.getElementById('gadult')||{}).checked;
+  if(!g.adult){ g.err='Para jugar tienes que confirmar que tienes 18 años o más.'; render(); return; }
+  if(!g.code){ g.err='Escribe tu código de invitación.'; render(); return; }
+  g.busy=true; g.err=''; render();
+  try{
+    const r=await fetch('/api/invite',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:g.code})});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok&&j.ok){ try{ localStorage.setItem(ACCESS_KEY,j.code); }catch(e){} history.replaceState(null,'',location.pathname); S.screen='title'; load(); render(); return; }
+    g.err=j.error||'No hemos podido comprobar el código.';
+  }catch(e){ g.err='Sin conexión. Inténtalo de nuevo cuando tengas cobertura.'; }
+  g.busy=false; render();
 }
 function goFullscreen(quiet){
   try{
@@ -687,4 +726,7 @@ function onResize(){
 window.addEventListener('resize',onResize);
 try{ if(window.ResizeObserver) new ResizeObserver(onResize).observe(ROOT); }catch(e){}
 try{ if(navigator.wakeLock&&navigator.wakeLock.request){ navigator.wakeLock.request('screen').catch(()=>{}); } }catch(e){}
-load(); render();
+APP.addEventListener('submit',function(e){ if(e.target.dataset.gate!==undefined){ e.preventDefault(); submitGate(); } });
+load();
+if(!hasAccess()){ S.screen='gate'; S.gate={code:(new URLSearchParams(location.search).get('code')||'').toUpperCase(),adult:false,err:'',busy:false}; }
+render();

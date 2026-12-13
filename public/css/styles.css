@@ -307,3 +307,9 @@
 #sn.is-portrait .qrow{grid-template-columns:1fr}
 /* ---- Careta de partido ---- */
 #sn .careta{width:68px;height:82px;flex:none;filter:drop-shadow(2px 3px 0 rgba(22,22,22,.25))}
+/* ---- Beta privada: pantalla de invitación ---- */
+#sn .gate .gform{display:grid;gap:16px;max-width:520px}
+#sn .gate .glbl{font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:clamp(13px,calc(2.6 * var(--u)),20px)}
+#sn .gate input[type=text]{min-height:56px;padding:.2em .7em;font-family:var(--frame);font-weight:800;font-size:clamp(22px,calc(6 * var(--u)),40px);letter-spacing:.08em;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:var(--r2);text-transform:uppercase}
+#sn .gate .gnote{margin-top:22px;font-weight:600}
+#sn .gate .gnote a{color:var(--ink)}

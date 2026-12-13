@@ -13,7 +13,7 @@
     chrome --headless --dump-dom --virtual-time-budget=600000 "http://localhost:8080/test/e2e/autoplay.html?players=4&games=3"
   Parámetros: players (2-10), games, until=assign|board|card|trap|oca|end (para pararse en una pantalla y hacer captura).
 -->
-<iframe id="f" src="../../index.html"></iframe>
+<iframe id="f" src="/jugar/?dev=1"></iframe>
 <pre id="report"></pre>
 <script>
 const Q = new URLSearchParams(location.search);
