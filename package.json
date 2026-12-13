@@ -1,0 +1,11 @@
+{
+  "name": "soria-nacion",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Juego de beber tipo Oca sobre política española",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "test": "node --test test/*.test.js"
+  }
+}

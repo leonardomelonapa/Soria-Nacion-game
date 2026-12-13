@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soria Nación · autoplay</title>
+<style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%;display:block}#report{display:none}</style>
+</head>
+<body>
+<!--
+  Prueba de humo: juega partidas completas pulsando botones al azar dentro de la app real.
+  Uso (con `npm start` en marcha):
+    chrome --headless --dump-dom --virtual-time-budget=600000 "http://localhost:8080/test/e2e/autoplay.html?players=4&games=3"
+  Parámetros: players (2-10), games, until=assign|board|card|trap|oca|end (para pararse en una pantalla y hacer captura).
+-->
+<iframe id="f" src="../../index.html"></iframe>
+<pre id="report"></pre>
+<script>
+const Q = new URLSearchParams(location.search);
+const NPLAYERS = +(Q.get('players') || 4), GAMES = +(Q.get('games') || 1), UNTIL = Q.get('until') || '';
+const NAMES = ['Ana', 'Bea', 'Carlos', 'Dani', 'Eva', 'Fer', 'Gema', 'Hugo', 'Inés', 'Javi'];
+const R = { games: [], errors: [], visited: {}, scenes: {}, stuck: 0 };
+const f = document.getElementById('f');
+if (Q.get('w')) { f.style.width = Q.get('w') + 'px'; f.style.height = (Q.get('h') || 844) + 'px'; } // simular un móvil
+let doc, win, steps = 0, turns = 0, lastSig = '', same = 0, gamesDone = 0, done = false;
+
+function finish(msg) {
+  if (done) return; done = true;
+  R.end = msg; R.visitedCount = Object.keys(R.visited).length;
+  const pre = document.getElementById('report'); pre.textContent = 'REPORT ' + JSON.stringify(R);
+  if (!UNTIL) pre.style.display = 'block';
+}
+const $ = s => doc.querySelector(s);
+const all = s => Array.from(doc.querySelectorAll(s)).filter(b => !b.disabled);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const click = el => { el.click(); return true; };
+
+function scene() {
+  if ($('.win')) return 'win';
+  if ($('[data-act="toassign"]')) return 'names';
+  if ($('[data-act="assignchar"]')) return 'assign';
+  if ($('[data-act="setup"]')) return 'title';
+  const layer = $('#sn-layer .scene');
+  if (layer) return layer.className.replace('scene ', '').split(' ')[0];
+  if ($('[data-act="tozoom"]')) return 'overview';
+  if ($('[data-act="roll"]')) return 'zoom';
+  return 'busy';
+}
+
+function step() {
+  if (done) return;
+  if (++steps > 20000) return finish('demasiados pasos');
+  try {
+    const sc = scene(); R.scenes[sc] = (R.scenes[sc] || 0) + 1;
+    const sig = sc + '|' + doc.getElementById('sn-app').innerHTML.length;
+    if (sig === lastSig && sc !== 'busy') { if (++same > 200) { R.stuck++; return finish('atascado en ' + sc); } } else same = 0;
+    lastSig = sig;
+    if (UNTIL === 'assign' && sc === 'assign') return finish('parada');
+    if (UNTIL === 'board' && sc === 'overview' && turns > 6) return finish('parada');
+    if (sc === 'sc-card') {
+      const no = +($('.sc-card .no') || {}).textContent; R.visited[no] = (R.visited[no] || 0) + 1;
+      const isTrap = !!$('.sc-card .banner');
+      if (UNTIL === 'card' && !isTrap) return finish('parada');
+      if (UNTIL === 'trap' && isTrap) return finish('parada');
+      if (UNTIL === 'oca' && $('[data-act="after"]') && $('.sc-card .lines') && /Escaño|Falcon|CIS|Sobremesa|Moción|Botón|Reflexión/.test($('.sc-card h2').textContent)) return finish('parada');
+    }
+    switch (sc) {
+      case 'title': return click($('[data-act="setup"]'));
+      case 'names': {
+        const inputs = Array.from(doc.querySelectorAll('[data-name]'));
+        if (inputs.length < NPLAYERS) return click($('[data-act="addname"]'));
+        if (inputs.length > NPLAYERS) return click(doc.querySelectorAll('[data-act="delname"]')[inputs.length - 1]);
+        inputs.forEach((el, i) => { if (!el.value) { el.value = NAMES[i]; el.dispatchEvent(new Event('input', { bubbles: true })); } });
+        return click($('[data-act="toassign"]'));
+      }
+      case 'assign': return Math.random() < 0.3 ? click($('[data-act="assignrand"]')) : click(pick(all('[data-act="assignchar"]')));
+      case 'sc-intro': return click($('[data-act="iskip"]'));
+      case 'sc-present': return click($('[data-act="pskip"]'));
+      case 'overview': turns++; if (turns > 600) return finish('partida demasiado larga'); return click($('[data-act="tozoom"]'));
+      case 'zoom': return click($('[data-act="roll"]'));
+      case 'sc-card': {
+        const after = $('[data-act="after"]'); if (after) return click(after);
+        const bs = all('.sc-card [data-act="btn"]'); if (bs.length) return click(pick(bs));
+        const jail = $('[data-act="jailroll"]'); if (jail) return click(Math.random() < 0.5 ? jail : $('[data-act="jaildrink"]'));
+        const pk = all('[data-act="picked"]'); if (pk.length) return click(pick(pk));
+        return;
+      }
+      case 'win': {
+        const st = JSON.parse(win.localStorage.getItem('soria-nacion-v3') || '{}');
+        R.games.push({ turns, players: (st.players || []).map(p => p.name + ':' + p.char + ':' + p.tragos + 't') });
+        gamesDone++; turns = 0;
+        if (UNTIL === 'end') return finish('parada');
+        if (gamesDone >= GAMES) return finish('ok');
+        return click($('[data-act="rematch"]'));
+      }
+      default: return; // animaciones en curso
+    }
+  } catch (e) { R.errors.push(String(e && e.stack || e)); if (R.errors.length > 5) finish('errores'); }
+}
+
+f.addEventListener('load', () => {
+  doc = f.contentDocument; win = f.contentWindow;
+  win.addEventListener('error', e => R.errors.push('window: ' + e.message));
+  win.localStorage.clear();
+  if (!doc.getElementById('sn-app').innerHTML) R.errors.push('la app no se ha pintado (error al cargar módulos)');
+  setInterval(step, 60);
+});
+</script>
+</body>
+</html>
