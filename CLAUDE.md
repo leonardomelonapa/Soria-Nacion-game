@@ -11,6 +11,10 @@ Juego web estático (HTML + módulos ES, sin build ni dependencias) servido por 
 - Momentos políticos: se nombra el momento, no a la persona. Nada de tragedias, acusaciones sexuales, terrorismo ni burlas a la vida privada. Equilibrio entre partidos.
 - Duración objetivo: 30–45 min con 4 jugadores (~7–8 rondas). Antes de cambiar saltos o tiradas extra, simula: los escaños con salto libre dejaban la partida en 5 rondas; con prueba (~50 % de éxito) quedan unas 7,4.
 
+## Equipo de agentes
+- `.claude/agents/`: **coordinador** (revisa y prioriza), **producto** (juego, UX/UI), **plataforma** (Worker, D1, invitaciones, landing, despliegue) y **marketing** (redes, carruseles, go-to-market).
+- Estado compartido en `docs/estado.md`: léelo al empezar y añade una línea al Registro al terminar.
+
 ## Flujo
 - `npm test` tras cualquier cambio en `public/js/engine.js` o `public/js/data/`.
 - `npm run dev` para probar la API y la base de datos en local. El juego nunca envía nombres de jugadores al servidor.
