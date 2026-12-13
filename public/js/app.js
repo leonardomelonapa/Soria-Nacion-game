@@ -385,8 +385,8 @@ function quizH(){
 function revealH(){
   const a=S.setup.assign;
   return '<div class="setup paper"><header><div><div class="eyebrow">La mesa ha hablado</div><h2>Vuestras candidaturas</h2></div><p>Cada partido es justo lo contrario de quien lo encabeza. Si alguno no os convence, cambiadlo.</p></header>'+
-  '<div class="scroll"><div class="tiles">'+a.names.map((n,i)=>{ const c=byId[a.chars[i]];
-    return '<div class="tile" style="--c:'+c.acc+'">'+careta(c.id)+'<div class="nmw"><div class="rl">'+esc(n)+' encabeza</div><div class="nm">'+esc(c.name)+'</div><div class="rl">'+esc(c.role)+'</div></div>'+
+  '<div class="scroll"><div class="tiles rv">'+a.names.map((n,i)=>{ const c=byId[a.chars[i]];
+    return '<div class="tile rv" style="--c:'+c.acc+'">'+careta(c.id)+'<div class="nmw"><div class="rl">'+esc(n)+' encabeza</div><div class="nm">'+esc(c.name)+'</div><div class="rl">'+esc(c.role)+'</div></div>'+
       '<button class="btn sm" data-act="rchange" data-i="'+i+'">Cambiar</button></div>'; }).join('')+'</div></div>'+
   '<footer class="wave"><button class="btn ink sm" data-act="qback">Atrás</button><span class="sp"></span>'+
   '<button class="btn gold big" data-primary data-act="start">¡A votar!'+IC_NEXT+'</button></footer></div>';

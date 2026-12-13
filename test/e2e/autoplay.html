@@ -58,6 +58,13 @@ function step() {
     if (sig === lastSig && sc !== 'busy') { if (++same > 200) { R.stuck++; return finish('atascado en ' + sc); } } else same = 0;
     lastSig = sig;
     if (UNTIL === 'assign' && sc === 'assign') return finish('parada');
+    if (UNTIL === 'title' && sc === 'title') return finish('parada');
+    if (UNTIL === 'names' && sc === 'names' && doc.querySelector('[data-name]').value) return finish('parada');
+    if (UNTIL === 'present' && sc === 'sc-present') return finish('parada');
+    if (UNTIL === 'zoom' && sc === 'zoom' && turns > 3) return finish('parada');
+    if (UNTIL === 'result' && sc === 'sc-card' && $('[data-act="after"]') && turns > 2) return finish('parada');
+    if (UNTIL === 'names' && sc === 'names') { const inputs = Array.from(doc.querySelectorAll('[data-name]'));
+      inputs.forEach((el, i) => { if (!el.value) { el.value = NAMES[i]; el.dispatchEvent(new Event('input', { bubbles: true })); } }); return; }
     if (UNTIL === 'board' && sc === 'overview' && turns > 6) return finish('parada');
     if (sc === 'sc-card') {
       const no = +($('.sc-card .no') || {}).textContent; R.visited[no] = (R.visited[no] || 0) + 1;
