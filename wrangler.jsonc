@@ -12,6 +12,7 @@
     {
       "binding": "DB",
       "database_name": "soria-nacion",
+      "database_id": "3ce9cede-a45a-4a1c-a0ee-0444cf4180d2",
       "migrations_dir": "./migrations"
     }
   ],

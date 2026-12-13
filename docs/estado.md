@@ -17,8 +17,8 @@ Beta privada navideña: 50 personas (unas 10–12 mesas) por invitación manual 
 
 ## Pendiente
 
-- [ ] Datos reales en `public/js/site-config.js`: cuenta de TikTok, correo de contacto y responsable (ahora son ejemplos inventados). **Bloquea la publicación.**
-- [ ] `wrangler login`, crear la base de datos D1 remota y publicar (agente plataforma).
+- [x] Datos reales en `public/js/site-config.js`: cuenta de TikTok, correo de contacto y responsable.
+- [x] Base de datos D1 (datos en la UE) creada y web publicada en https://soria-nacion.leo2231999.workers.dev.
 - [ ] Mezclar la PR #1 en `main` cuando esté revisada.
 - [ ] Botón de intención de pago en «Revancha» (producto + plataforma).
 - [ ] Dominio propio (opcional para la beta).
@@ -29,3 +29,5 @@ Beta privada navideña: 50 personas (unas 10–12 mesas) por invitación manual 
 ## Registro
 
 - 2026-12-13 · V2 del juego, cuestionario, partidos sin género, beta con invitaciones y lista de espera, identidad visual, carruseles y revisión de layouts (PR #1).
+- 2026-12-14 · Datos reales de TikTok, contacto y responsable en `site-config.js` (landing, privacidad y juego los leen de ahí).
+- 2026-12-14 · Web publicada en https://soria-nacion.leo2231999.workers.dev con D1 remota en la UE; enlaces de invitación corregidos en `scripts/admin.js`. Probadas en real la lista de espera, las invitaciones y los eventos (datos de prueba borrados).
