@@ -48,6 +48,13 @@
   .step .n{font-family:var(--mark);font-size:40px;line-height:1}
   .step h3{margin:6px 0 4px;font-size:21px}
   .step p{margin:0;color:var(--ink2)}
+  .ejemplos{margin:30px 0 14px;font-size:24px}
+  .casillas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  .casilla{background:var(--sheet);border:3px solid var(--ink);border-radius:12px 16px 10px 14px;box-shadow:4px 5px 0 var(--ink);padding:14px 16px 16px}
+  .casilla.oca{background:var(--ochre)}
+  .casilla .num{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+  .casilla h4{margin:4px 0 8px;font-family:var(--mark);font-weight:400;font-size:25px;line-height:1.05}
+  .casilla p{margin:0;line-height:1.35}
   .card{background:var(--sheet);border:3px solid var(--ink);border-radius:16px 12px 18px 10px;box-shadow:5px 6px 0 var(--ink);padding:clamp(18px,4vw,32px);max-width:640px}
   form{display:grid;gap:14px}
   label.f{font-weight:800;font-size:14px;text-transform:uppercase;letter-spacing:.05em}
@@ -88,7 +95,10 @@
     .juego{grid-template-columns:1fr}.juego .desp{max-width:460px;margin-inline:auto}
     .despieces{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:calc(-1 * max(16px,4vw));padding:4px max(16px,4vw) 12px;scroll-padding-inline:max(16px,4vw)}
     .despieces::-webkit-scrollbar{display:none}
-    .despieces .desp{flex:0 0 min(84%,340px);scroll-snap-align:start}}
+    .despieces .desp{flex:0 0 min(84%,340px);scroll-snap-align:start}
+    .casillas{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:calc(-1 * max(16px,4vw));padding:4px max(16px,4vw) 12px;scroll-padding-inline:max(16px,4vw)}
+    .casillas::-webkit-scrollbar{display:none}
+    .casilla{flex:0 0 min(72%,280px);scroll-snap-align:start}}
   @media (max-width:720px){.hero{grid-template-columns:1fr}.stack{max-width:360px}}
   @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.desp *{transition:none!important}}
 </style>
@@ -101,7 +111,7 @@
       <h1 class="logo"><span>Soria</span><span>Nación</span></h1>
       <span class="pill" id="plazas">Beta privada</span>
       <h2>Ahora sí que empieza <em>la fiesta de la democracia</em></h2>
-      <p>El juego de beber tipo Oca de la política española. La mesa responde cinco preguntas sobre ti y te pone al frente del partido que es justo lo contrario. Toda la partida hablas como su cabeza de lista. Reírse vale. Salirse del papel, no.</p>
+      <p>Año 2035. España ha petado y casi todas las comunidades se han independizado. Esta noche vota Soria, y la mesa te pone al frente del partido que es justo lo contrario a ti. Una Oca política para beber: reírse vale; salirse del papel, no.</p>
       <div class="ctas">
         <a class="btn gold" href="#invitacion">Pedir invitación</a>
         <a class="btn" id="tiktok" href="#" target="_blank" rel="noopener">TikTok</a>
@@ -134,6 +144,8 @@
       <div class="step"><div class="n">2</div><h3>Una Oca con política</h3><p>De escaño a escaño, el Falcon, la encuesta del CIS, la moción de censura, el Anotop At… 40 casillas y los momentos más virales.</p></div>
       <div class="step"><div class="n">3</div><h3>No te salgas del papel</h3><p>En cada trampa, un Provocador intenta que hables como tu Yo Real. Si lo consigue, a beber. Gana quien convenza a la mesa en el Referéndum.</p></div>
     </div>
+    <h3 class="ejemplos">Algunas casillas te sonarán</h3>
+    <div class="casillas" id="casillas" tabindex="0" role="group" aria-label="Casillas de ejemplo"></div>
   </div>
 </section>
 
@@ -182,6 +194,7 @@
 
 <script type="module">
 import { CHARACTERS } from '/js/data/characters.js';
+import { BOARD } from '/js/data/board.js';
 import { SITE } from '/js/site-config.js';
 import { DESPIECES, personaje, tablero, activar } from '/js/despiece.js';
 
@@ -193,6 +206,14 @@ document.getElementById('stack').innerHTML = ['leo', 'animalista', 'elisa', 'pab
 document.getElementById('despieces').innerHTML = DESPIECES.map(d => { const c = CHARACTERS.find(x => x.id === d.id);
   return '<button type="button" class="desp">' + personaje(d) + '<span class="nom" style="color:' + c.acc + '">' + c.name + '</span><span class="rem">' + d.remate + '</span><span class="pista"></span></button>'; }).join('');
 document.getElementById('tablero').innerHTML = tablero() + '<span class="nom">El tablero, por dentro</span><span class="pista"></span>';
+// Casillas de ejemplo: número, título y tipo salen del tablero; el texto es un resumen.
+document.getElementById('casillas').innerHTML = [
+  [4, 'Micrófono abierto. Susurra lo que de verdad piensas de alguien de la mesa… y reza para que no lo filtren.'],
+  [6, 'Justifica en 15 segundos por qué ir a un concierto en el avión oficial era imprescindible.'],
+  [31, '8 segundos para terminarte el vaso y declarar la independencia. Si no te da tiempo, brazos esposados.'],
+  [34, '«En Valladolid se comen…». Alguien termina la frase y tú lo demuestras con datos, testigos y mucha indignación.'],
+].map(([n, txt]) => { const c = BOARD.find(x => x.n === n);
+  return '<div class="casilla ' + c.k + '"><span class="num">Casilla ' + n + '</span><h4>' + c.t + '</h4><p>' + txt + '</p></div>'; }).join('');
 activar(document.querySelectorAll('.desp'));
 document.getElementById('plazas').textContent = 'Beta privada · ' + SITE.plazasBeta + ' plazas';
 const tk = document.getElementById('tiktok'); tk.href = SITE.tiktokUrl; tk.textContent = 'Síguenos en TikTok (' + SITE.tiktok + ')';
