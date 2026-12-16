@@ -15,6 +15,7 @@
     "encuestas": "node scripts/admin.js encuestas",
     "invitaciones": "node scripts/admin.js invitaciones",
     "revocar": "node scripts/admin.js revocar",
+    "borrar": "node scripts/admin.js borrar",
     "lista-espera": "node scripts/admin.js lista-espera",
     "beta": "node scripts/admin.js beta"
   }

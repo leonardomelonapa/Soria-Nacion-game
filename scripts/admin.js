@@ -1,6 +1,7 @@
 // Administración de la beta desde la terminal (usa Wrangler y la base de datos D1).
 //
 //   npm run solicitudes                    quién ha pedido invitación en la web y aún no la tiene
+//   npm run invitar -- 12                  crea la invitación de la solicitud número 12 (el nº sale en «solicitudes»)
 //   npm run invitar -- ana@correo.com      crea la invitación y abre Gmail con el correo ya escrito (tú pulsas Enviar)
 //   npm run invitar -- @usuario            lo mismo, con un mensaje para pegar en TikTok
 //       --usos 8                           válida para 8 móviles (por defecto 5)
@@ -9,12 +10,13 @@
 //   npm run invitaciones                   quién ha entrado, quién ha jugado y quién ha respondido al test
 //   npm run revocar -- SORIA-XXXX          anula una invitación
 //   npm run lista-espera                   cuenta los apuntados y exporta un CSV en exports/
+//   npm run borrar -- ana@correo.com       enseña todo lo guardado de esa persona; con --si lo borra
 //   npm run beta                           resumen de partidas de la beta
 //
 // Añade --local para trabajar contra la base de datos local de `wrangler dev`.
 import { spawnSync } from 'node:child_process';
 import { randomInt } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -43,7 +45,12 @@ function sql(query) {
 }
 const clean = s => String(s || '').replace(/[^\w@.\-]/g, '').slice(0, 40);
 const ALPHA = 'ACDEFGHJKMNPQRTUVWXY34679'; // sin 0/O, 1/I/L, 2/Z, 5/S ni 8/B: no se confunden al teclearlos
-const MAIL = /^[\w.+-]+@[\w-]+(\.[\w-]+)+$/;
+const MAIL = /^[\w][\w.+-]*@[\w-]+(\.[\w-]+)*\.[a-z]{2,}$/i; // igual que EMAIL en worker/index.js
+const JUMP = join(tmpdir(), 'soria-invitacion.html');
+/** Texto escrito por desconocidos: sin caracteres de control, que pueden falsear lo que enseña la terminal. */
+const safe = s => String(s ?? '').replace(/[\p{Cc}\p{Cf}]+/gu, ' ');
+/** Celda de CSV: con un apóstrofo delante, la hoja de cálculo no la ejecuta como fórmula. */
+const cell = v => `"${safe(v).replace(/^(?=[\s]*[=+\-@])/, "'").replace(/"/g, '""')}"`;
 const FIN = { si: 'sí', quiza: 'quizá', menos: 'si costara menos', no: 'no', nunca: 'nunca', principio: 'al principio', mitad: 'a mitad', final: 'al final' };
 const count = (rows, key) => rows.reduce((o, r) => { const k = FIN[r[key]] || 'sin responder'; o[k] = (o[k] || 0) + 1; return o; }, {});
 
@@ -73,20 +80,19 @@ Te escribo porque pediste invitación. Si quieres que borre tus datos, responde 
   console.log(`\nPara: ${email}\nAsunto: ${subject}\n\n${body}\n`);
   if (args.includes('--no-abrir')) return;
   // Windows corta los enlaces de más de ~2.000 caracteres: se abre una página local que salta a Gmail.
-  const jump = join(tmpdir(), 'soria-invitacion.html');
-  writeFileSync(jump, `<!DOCTYPE html><meta charset="utf-8"><title>Abriendo Gmail…</title><script>location.replace(${JSON.stringify(url)})</script>`);
-  const page = pathToFileURL(jump).href;
+  writeFileSync(JUMP, `<!DOCTYPE html><meta charset="utf-8"><title>Abriendo Gmail…</title><script>location.replace(${JSON.stringify(url)})</script>`);
+  const page = pathToFileURL(JUMP).href;
   const open = { win32: ['rundll32', ['url.dll,FileProtocolHandler', page]], darwin: ['open', [page]] }[process.platform] || ['xdg-open', [page]];
   const r = spawnSync(open[0], open[1]);
   console.log(r.error ? `No he podido abrir el navegador. Abre este enlace:\n${url}` : 'Se ha abierto Gmail con el correo escrito. Revísalo y pulsa Enviar.');
 }
-const newCode = () => 'SORIA-' + Array.from({ length: 4 }, () => ALPHA[randomInt(ALPHA.length)]).join('');
+const newCode = () => 'SORIA-' + Array.from({ length: 8 }, () => ALPHA[randomInt(ALPHA.length)]).join('');
 
 switch (cmd) {
   case 'solicitudes': {
-    const rows = sql("SELECT email, tiktok, size, created_at FROM waitlist w WHERE COALESCE(source, '') <> 'encuesta' AND NOT EXISTS (SELECT 1 FROM invites i WHERE i.email = w.email COLLATE NOCASE) ORDER BY created_at");
-    console.table(rows.map(r => ({ correo: r.email, tiktok: r.tiktok ? '@' + r.tiktok : '', grupo: r.size ?? '', fecha: r.created_at })));
-    console.log(rows.length ? `${rows.length} sin invitar. Para invitar: npm run invitar -- correo` : 'Nadie pendiente de invitación.');
+    const rows = sql("SELECT id, email, tiktok, size, created_at FROM waitlist w WHERE COALESCE(source, '') <> 'encuesta' AND NOT EXISTS (SELECT 1 FROM invites i WHERE i.email = w.email COLLATE NOCASE) ORDER BY created_at");
+    console.table(rows.map(r => ({ nº: r.id, correo: MAIL.test(r.email) ? r.email : '(correo raro, no lo uses)', tiktok: r.tiktok ? '@' + r.tiktok : '', grupo: r.size ?? '', fecha: r.created_at })));
+    console.log(rows.length ? `${rows.length} sin invitar. Para invitar: npm run invitar -- ${rows[0].id}   (el nº de la solicitud)` : 'Nadie pendiente de invitación.');
     break;
   }
   case 'encuestas': {
@@ -96,13 +102,18 @@ switch (cmd) {
     console.log('¿Volverían a jugar?', count(rows, 'again'));
     console.log('¿Pagarían 5,99 €?', count(rows, 'pay'));
     console.log('¿Cuándo se hizo pesado?', count(rows, 'slow'));
-    rows.forEach(r => console.log(`\n${r.created_at} · ${r.label || r.code} · ${r.rating}/5\n  Más risas: ${r.laugh || '-'}\n  No se entendió: ${r.confusing || '-'}`));
+    rows.forEach(r => console.log(`\n${r.created_at} · ${r.label || r.code} · ${r.rating}/5\n  Más risas: ${safe(r.laugh) || '-'}\n  No se entendió: ${safe(r.confusing) || '-'}`));
     break;
   }
   case 'invitar': {
-    const who = String(positional[0] || '').trim().toLowerCase();
+    let who = String(positional[0] || '').trim().toLowerCase();
+    if (/^\d+$/.test(who)) {
+      const found = sql(`SELECT email FROM waitlist WHERE id = ${Number(who)}`)[0];
+      if (!found) { console.log(`No hay ninguna solicitud con el nº ${who}. Míralas con npm run solicitudes.`); process.exit(1); }
+      who = found.email.toLowerCase();
+    }
     const email = /.@/.test(who) ? who : null;
-    if (email && !MAIL.test(email)) { console.log(`«${who}» no parece un correo válido.`); process.exit(1); }
+    if (email && !MAIL.test(email)) { console.log(`«${safe(who)}» no parece un correo válido.`); process.exit(1); }
     if (email) {
       const prev = sql(`SELECT code, max_uses FROM invites WHERE email = '${email}' AND revoked = 0 LIMIT 1`)[0];
       if (prev) { console.log(`${email} ya tenía la invitación ${prev.code}: te la vuelvo a preparar.`); mailInvite(email, prev.code, prev.max_uses); break; }
@@ -134,11 +145,29 @@ switch (cmd) {
     console.log(`Invitación ${code} anulada.`);
     break;
   }
+  case 'borrar': {
+    const email = String(positional[0] || '').trim().toLowerCase();
+    if (!MAIL.test(email)) { console.log('Uso: npm run borrar -- correo@ejemplo.com [--si]'); process.exit(1); }
+    const person = sql(`SELECT tiktok FROM waitlist WHERE email = '${email}'`)[0];
+    const tiktok = person && clean(person.tiktok);
+    const codes = sql(`SELECT code FROM invites WHERE email = '${email}' COLLATE NOCASE OR label = '${email}' COLLATE NOCASE${tiktok ? ` OR label = '@${tiktok}' COLLATE NOCASE` : ''}`).map(r => clean(r.code));
+    const list = codes.map(c => `'${c}'`).join(',') || 'NULL';
+    const n = sql(`SELECT (SELECT count(*) FROM events WHERE code IN (${list})) AS partidas, (SELECT count(*) FROM feedback WHERE code IN (${list})) AS encuestas`)[0];
+    const files = existsSync('exports') ? readdirSync('exports').filter(f => readFileSync(join('exports', f), 'utf8').toLowerCase().includes(email)) : [];
+    console.log(`${email}: ${person ? 'está' : 'no está'} en la lista de espera · invitaciones: ${codes.join(', ') || 'ninguna'} · eventos de partida: ${n.partidas} · encuestas: ${n.encuestas}`);
+    if (files.length) console.log(`También sale en estos archivos de tu ordenador (bórralos a mano): ${files.map(f => 'exports/' + f).join(', ')}`);
+    if (!person && !codes.length) break;
+    if (!args.includes('--si')) { console.log(`No se ha borrado nada. Para borrarlo todo, sin vuelta atrás: npm run borrar -- ${email} --si`); break; }
+    sql(`DELETE FROM feedback WHERE code IN (${list}); DELETE FROM events WHERE code IN (${list}); DELETE FROM invites WHERE code IN (${list}); DELETE FROM waitlist WHERE email = '${email}'`);
+    rmSync(JUMP, { force: true });
+    console.log('Borrado de la base de datos. Borra también los correos que tengas con esa persona en Gmail.');
+    break;
+  }
   case 'lista-espera': {
     const rows = sql('SELECT email, size, source, tiktok, news, created_at FROM waitlist ORDER BY created_at');
     mkdirSync('exports', { recursive: true });
     const file = `exports/lista-espera-${new Date().toISOString().slice(0, 10)}.csv`;
-    const csv = ['email,grupo,origen,tiktok,novedades,fecha', ...rows.map(r => [r.email, r.size ?? '', r.source ?? '', r.tiktok ?? '', r.news ? 'sí' : 'no', r.created_at].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n');
+    const csv = ['email,grupo,origen,tiktok,novedades,fecha', ...rows.map(r => [r.email, r.size ?? '', r.source ?? '', r.tiktok ?? '', r.news ? 'sí' : 'no', r.created_at].map(cell).join(','))].join('\n');
     writeFileSync(file, csv + '\n');
     const bySource = {}; rows.forEach(r => { bySource[r.source || 'desconocido'] = (bySource[r.source || 'desconocido'] || 0) + 1; });
     console.log(`${rows.length} personas en la lista de espera. Por origen:`, bySource);
@@ -147,8 +176,8 @@ switch (cmd) {
   }
   case 'beta': {
     const starts = sql("SELECT count(*) AS n, count(DISTINCT code) AS mesas FROM events WHERE t = 'start'")[0];
-    const ends = sql("SELECT count(*) AS n, avg(json_extract(data, '$.mins')) AS mins FROM events WHERE t = 'end'")[0];
-    const winners = sql("SELECT json_extract(data, '$.winner') AS partido, count(*) AS victorias FROM events WHERE t = 'end' GROUP BY 1 ORDER BY 2 DESC");
+    const ends = sql("SELECT count(*) AS n, avg(json_extract(data, '$.mins')) AS mins FROM events WHERE t = 'end' AND json_valid(data)")[0];
+    const winners = sql("SELECT json_extract(data, '$.winner') AS partido, count(*) AS victorias FROM events WHERE t = 'end' AND json_valid(data) GROUP BY 1 ORDER BY 2 DESC");
     const repeat = sql("SELECT count(*) AS n FROM (SELECT code FROM events WHERE t = 'start' AND code IS NOT NULL GROUP BY code HAVING count(*) > 1)")[0];
     console.log(`Partidas empezadas: ${starts.n} (en ${starts.mesas} mesas)`);
     console.log(`Partidas terminadas: ${ends.n} (${starts.n ? Math.round(100 * ends.n / starts.n) : 0} %), duración media ${ends.mins ? Math.round(ends.mins) : '-'} min`);
@@ -157,5 +186,5 @@ switch (cmd) {
     break;
   }
   default:
-    console.log('Comandos: solicitudes, invitar, invitaciones, encuestas, revocar, lista-espera, beta. Mira la cabecera de scripts/admin.js.');
+    console.log('Comandos: solicitudes, invitar, invitaciones, encuestas, revocar, borrar, lista-espera, beta. Mira la cabecera de scripts/admin.js.');
 }

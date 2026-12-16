@@ -615,7 +615,7 @@ function startGame(){
   S.setup.assign=null;
   S.cur=0; S.notes=[]; S.log=[]; S.modal=null; S.over=null; S.lock=false; S.card=null; S.result=null;
   built=false; S.screen='game'; S.scene='intro'; S.slide=0; S.introReturn=false; S.turnKey++;
-  S.startedAt=Date.now(); track('start',{players:list.length,chars:list.map(x=>x.char)});
+  S.startedAt=Date.now(); track('start',{players:list.length});
   save(); render();
 }
 /** Corrección manual: da el personaje al jugador a.i; si lo tenía otro, se intercambian. */
@@ -630,7 +630,7 @@ function rematch(){
   S.traps=E.assignTraps(S.players.map(p=>p.char),TRAP_POOL_SIZES); built=false;
   S.cur=0; S.notes=[]; S.log=[]; S.modal=null; S.over=null; S.lock=false; S.card=null; S.result=null;
   S.screen='game'; S.scene='present'; S.slide=0; S.turnKey++;
-  S.startedAt=Date.now(); track('start',{players:S.players.length,chars:S.players.map(p=>p.char),rematch:true});
+  S.startedAt=Date.now(); track('start',{players:S.players.length,rematch:true});
   save(); render();
 }
 /** Encuesta del final (public/encuesta/): una vez por móvil. Al terminar vuelve aquí con ?revancha=1. */
@@ -653,7 +653,7 @@ function gateH(){
   '<p>Soria Nación está en pruebas. Si te han invitado, escribe tu código. Si no, pídela en la web: te la mandamos por correo.</p></header>'+
   '<div class="scroll"><form class="gform" data-gate>'+
     '<label class="glbl" for="gcode">Código de invitación</label>'+
-    '<input type="text" id="gcode" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="SORIA-XXXX" value="'+esc(g.code)+'">'+
+    '<input type="text" id="gcode" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="SORIA-XXXXXXXX" value="'+esc(g.code)+'">'+
     '<label class="sw"><input type="checkbox" id="gadult" '+(g.adult?'checked':'')+'> Tengo 18 años o más</label>'+
     (g.err?'<p class="warn" role="alert">'+esc(g.err)+'</p>':'')+
     '<button class="btn gold big" data-primary type="submit" '+(g.busy?'disabled':'')+'>'+(g.busy?'Comprobando…':'Entrar'+IC_NEXT)+'</button>'+

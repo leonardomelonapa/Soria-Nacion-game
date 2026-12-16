@@ -23,10 +23,12 @@ npm test         # tests del motor y de los datos
 
 ```
 npm run solicitudes                  # quién ha pedido invitación y aún no la tiene
-npm run invitar -- ana@correo.com    # crea el código y abre Gmail con el correo escrito
+npm run invitar -- 12                # crea el código de la solicitud nº 12 y abre Gmail con el correo escrito
+npm run invitar -- ana@correo.com    # lo mismo, con el correo a mano.
 npm run invitar -- @usuario          # lo mismo, con un mensaje para pegar en TikTok
 npm run invitaciones                 # quién ha entrado, quién ha jugado y quién no ha hecho el test
 npm run revocar -- SORIA-XXXX        # anula un código
+npm run borrar -- ana@correo.com     # enseña lo guardado de esa persona; con --si lo borra todo
 npm run lista-espera                 # cuenta los apuntados y exporta un CSV (exports/, fuera de git)
 npm run encuestas                    # respuestas de la encuesta del final
 npm run beta                         # partidas empezadas/terminadas, duración y mesas que repiten

@@ -1,0 +1,93 @@
+// La API contra una base de datos SQLite en memoria con las migraciones reales.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import worker from '../worker/index.js';
+
+const dir = new URL('../migrations/', import.meta.url);
+const setup = () => {
+  const db = new DatabaseSync(':memory:');
+  readdirSync(dir).sort().forEach(f => db.exec(readFileSync(new URL(f, dir), 'utf8')));
+  db.exec("INSERT INTO invites (code, max_uses) VALUES ('SORIA-BUENA', 2), ('SORIA-OTRA', 2)");
+  db.exec("INSERT INTO invites (code, revoked) VALUES ('SORIA-ANULADA', 1)");
+  // node:sqlite trata ?1 como parámetro con nombre: se pasa a :p1.
+  const exec = (how, q, args) => (/\?\d/.test(q) ? db.prepare(q.replace(/\?(\d)/g, ':p$1'))[how](Object.fromEntries(args.map((v, i) => ['p' + (i + 1), v]))) : db.prepare(q)[how](...args));
+  const stmt = (q, args = []) => ({ bind: (...a) => stmt(q, a), run: async () => exec('run', q, args), first: async () => exec('get', q, args) ?? null });
+  const env = { DB: { prepare: q => stmt(q) } };
+  const call = async (path, body, headers = {}) => {
+    const r = await worker.fetch(new Request('https://soria.test/api/' + path, { method: 'POST', duplex: 'half',
+      headers: { 'content-type': 'application/json', ...headers }, body: typeof body === 'object' && !(body instanceof ReadableStream) ? JSON.stringify(body) : body }), env);
+    return { status: r.status, ...(await r.json()) };
+  };
+  return { db, env, call, all: q => db.prepare(q).all() };
+};
+const alta = (email, extra) => ({ email, consent: true, adult: true, ...extra });
+const encuesta = code => ({ code, rating: 5, again: 'si', pay: 'si' });
+
+test('la lista guarda el alta con la versión del consentimiento', async () => {
+  const { call, all } = setup();
+  assert.equal((await call('waitlist', alta('Ana.Perez+beta@correo.com', { size: 5, source: 'tiktok' }))).status, 200);
+  const [r] = all('SELECT * FROM waitlist');
+  assert.deepEqual([r.email, r.size, r.source, r.news, r.news_at, !!r.consent], ['ana.perez+beta@correo.com', 5, 'tiktok', 0, null, true]);
+  assert.equal((await call('waitlist', { email: 'b@correo.com', adult: true })).status, 400);
+});
+
+test('no entran correos que una terminal o una hoja de cálculo puedan ejecutar', async () => {
+  const { call, all } = setup();
+  for (const e of ['x$(calc)@x.co', 'x`calc`@x.co', '"x;calc"@x.co', "a'b@x.co", '=1+1@x.co', '-x@x.co', 'x&calc@x.co', 'x|y@x.co', 'x@x$(y).co', 'ana@correo'])
+    assert.equal((await call('waitlist', alta(e))).status, 400, e);
+  assert.equal(all('SELECT * FROM waitlist').length, 0);
+});
+
+test('apuntar otra vez un correo no pisa lo que ya había', async () => {
+  const { call, all } = setup();
+  await call('waitlist', alta('ana@correo.com', { size: 3, source: 'tiktok' }));
+  await call('waitlist', alta('ana@correo.com', { size: 10, source: '=HYPERLINK(1)', news: true }));
+  const rows = all('SELECT * FROM waitlist');
+  assert.equal(rows.length, 1);
+  assert.deepEqual([rows[0].size, rows[0].source, rows[0].news, !!rows[0].news_at], [3, 'tiktok', 1, true]);
+});
+
+test('la invitación vale para sus usos y no más', async () => {
+  const { call } = setup();
+  const r = []; for (let i = 0; i < 3; i++) r.push((await call('invite', { code: 'soria-buena' })).status);
+  assert.deepEqual(r, [200, 200, 403]);
+  assert.equal((await call('invite', { code: 'SORIA-ANULADA' })).status, 403);
+  assert.equal((await call('invite', { code: 'SORIA-NOEXISTE' })).status, 404);
+});
+
+test('los eventos son solo de mesas invitadas, con los campos previstos', async () => {
+  const { call, all } = setup();
+  await call('event', { t: 'end', code: 'SORIA-BUENA', data: { players: 4, mins: 40, winner: 'luna', chars: ['leo'], nombre: 'Ana', x: 'y'.repeat(2000) } });
+  await call('event', { t: 'start', code: 'SORIA-NOEXISTE' });
+  await call('event', { t: 'start', code: 'SORIA-ANULADA' });
+  await call('event', { t: 'start' });
+  assert.deepEqual(all('SELECT code, data FROM events').map(r => [r.code, r.data]), [['SORIA-BUENA', '{"players":4,"mins":40,"winner":"luna"}']]);
+});
+
+test('encuestas: una por móvil invitado y ninguna con códigos anulados', async () => {
+  const { call, all } = setup();
+  const r = []; for (let i = 0; i < 3; i++) r.push((await call('feedback', encuesta('SORIA-BUENA'))).status);
+  assert.deepEqual(r, [200, 200, 403]);
+  assert.equal((await call('feedback', encuesta('SORIA-OTRA'))).status, 200);
+  assert.equal((await call('feedback', encuesta('SORIA-ANULADA'))).status, 403);
+  assert.equal(all('SELECT * FROM feedback').length, 3);
+});
+
+test('se rechazan otras webs, otros formatos y cuerpos enormes', async () => {
+  const { call } = setup();
+  const body = { code: 'SORIA-BUENA' };
+  assert.equal((await call('invite', body, { origin: 'https://otra.web' })).status, 403);
+  assert.equal((await call('invite', body, { origin: 'https://soria.test' })).status, 200);
+  assert.equal((await call('invite', body, { 'content-type': 'text/plain' })).status, 403);
+  const trozos = new ReadableStream({ pull(c) { c.enqueue(new Uint8Array(3000).fill(32)); } });
+  assert.equal((await call('waitlist', trozos)).status, 400);
+  assert.equal((await call('waitlist', '[1]')).status, 400);
+});
+
+test('el límite de peticiones devuelve 429', async () => {
+  const { call, env } = setup();
+  env.LIM_INVITE = { limit: async () => ({ success: false }) };
+  assert.equal((await call('invite', { code: 'SORIA-BUENA' })).status, 429);
+});

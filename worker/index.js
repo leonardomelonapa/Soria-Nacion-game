@@ -1,14 +1,19 @@
 // Worker de Soria Nación: sirve la web estática (public/) y una API mínima en /api/*.
-//   POST /api/waitlist  { email, consent, adult, size?, tiktok?, news?, source?, web? }  -> pide invitación / lista de espera
+//   POST /api/waitlist  { email, consent, adult, size?, news?, source?, web? }  -> pide invitación / lista de espera
 //   POST /api/invite    { code }                                      -> valida una invitación de la beta
-//   POST /api/event     { t, code?, data? }                           -> evento de juego, sin nombres
+//   POST /api/event     { t, code, data? }                            -> evento de juego, sin nombres
 //   POST /api/feedback  { code, rating, again, pay, laugh?, slow?, confusing? }  -> encuesta del final
 // Los datos viven en D1 (binding DB). Ver migrations/.
 
 const json = (body, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+// Estricto a propósito: los correos acaban en la terminal (npm run invitar) y en un CSV, así que no se
+// admiten símbolos que una terminal o una hoja de cálculo puedan ejecutar. Igual que MAIL en scripts/admin.js.
+const EMAIL = /^[\w][\w.+-]*@[\w-]+(\.[\w-]+)*\.[a-z]{2,}$/;
+const CONSENT = '2026-12'; // versión de los textos que se aceptan; cámbiala si cambian
+const MAX_BODY = 4096;
+const MAX_EVENTS = 200; // por invitación
 const CODE = /^[A-Z0-9-]{4,24}$/;
 const EVENT_TYPES = new Set(['start', 'end']);
 const SLOW = new Set(['nunca', 'principio', 'mitad', 'final']);
@@ -17,9 +22,18 @@ const PAY = new Set(['si', 'menos', 'no']);
 const text = (v, max) => (typeof v === 'string' && v.trim().slice(0, max)) || null;
 
 async function readJson(request) {
-  const len = Number(request.headers.get('content-length') || 0);
-  if (len > 4096) return null;
-  try { return await request.json(); } catch { return null; }
+  // Se cuenta lo que llega de verdad: content-length puede faltar o mentir.
+  if (!request.body) return null;
+  const chunks = []; let size = 0;
+  for await (const chunk of request.body) {
+    size += chunk.byteLength;
+    if (size > MAX_BODY) return null;
+    chunks.push(chunk);
+  }
+  try {
+    const b = JSON.parse(await new Blob(chunks).text());
+    return b && typeof b === 'object' && !Array.isArray(b) ? b : null;
+  } catch { return null; }
 }
 
 async function waitlist(request, env) {
@@ -30,14 +44,15 @@ async function waitlist(request, env) {
   if (email.length > 254 || !EMAIL.test(email)) return json({ ok: false, error: 'Ese correo no parece válido' }, 400);
   if (b.consent !== true || b.adult !== true) return json({ ok: false, error: 'Necesitamos tu consentimiento y que confirmes que tienes 18 años o más' }, 400);
   const size = Number.isInteger(b.size) && b.size > 0 && b.size <= 30 ? b.size : null;
-  const source = typeof b.source === 'string' ? b.source.slice(0, 40) : null;
-  const tiktok = typeof b.tiktok === 'string' ? b.tiktok.replace(/[^\w.]/g, '').slice(0, 30) || null : null;
+  const source = typeof b.source === 'string' ? b.source.replace(/[^\w-]/g, '').slice(0, 40) || null : null;
   const news = b.news === true ? 1 : 0;
   await env.DB.prepare(
-    `INSERT INTO waitlist (email, size, source, tiktok, news) VALUES (?, ?, ?, ?, ?)
-     ON CONFLICT (email) DO UPDATE SET size = COALESCE(excluded.size, size), tiktok = COALESCE(excluded.tiktok, tiktok), news = MAX(news, excluded.news),
+    // Si el correo ya estaba, no se pisa lo guardado: cualquiera podría escribir el correo de otra persona.
+    `INSERT INTO waitlist (email, size, source, news, consent, news_at) VALUES (?1, ?2, ?3, ?4, ?5, CASE WHEN ?4 = 1 THEN datetime('now') END)
+     ON CONFLICT (email) DO UPDATE SET size = COALESCE(size, excluded.size), news = MAX(news, excluded.news),
+       news_at = COALESCE(news_at, excluded.news_at), consent = COALESCE(consent, excluded.consent),
        source = CASE WHEN source = 'encuesta' THEN excluded.source ELSE source END`
-  ).bind(email, size, source, tiktok, news).run();
+  ).bind(email, size, source, news, CONSENT).run();
   return json({ ok: true }); // misma respuesta si ya estaba apuntado: no revelamos qué correos existen
 }
 
@@ -57,9 +72,16 @@ async function invite(request, env) {
 async function event(request, env) {
   const b = await readJson(request);
   if (!b || !EVENT_TYPES.has(b.t)) return json({ ok: false }, 400);
-  const code = typeof b.code === 'string' && CODE.test(b.code) ? b.code : null;
-  const data = b.data ? JSON.stringify(b.data).slice(0, 1000) : null;
-  await env.DB.prepare('INSERT INTO events (t, code, data) VALUES (?, ?, ?)').bind(b.t, code, data).run();
+  const code = typeof b.code === 'string' && CODE.test(b.code) ? b.code : '';
+  // Solo se guardan los campos esperados, y solo de mesas con invitación.
+  const d = b.data && typeof b.data === 'object' ? b.data : {};
+  const num = (v, max) => (Number.isInteger(v) && v >= 0 && v <= max ? v : undefined);
+  const data = JSON.stringify({ players: num(d.players, 10), mins: num(d.mins, 100000),
+    winner: typeof d.winner === 'string' && /^[a-z]{2,20}$/.test(d.winner) ? d.winner : undefined, rematch: d.rematch === true || undefined });
+  await env.DB.prepare(
+    `INSERT INTO events (t, code, data) SELECT ?1, code, ?2 FROM invites
+     WHERE code = ?3 AND revoked = 0 AND (SELECT count(*) FROM events WHERE code = ?3) < ?4`
+  ).bind(b.t, data, code, MAX_EVENTS).run();
   return json({ ok: true });
 }
 
@@ -73,10 +95,29 @@ async function feedback(request, env) {
   // Solo opinan mesas con invitación: así la encuesta no se llena de basura.
   const row = CODE.test(code) && await env.DB.prepare(
     `INSERT INTO feedback (code, rating, laugh, slow, confusing, again, pay)
-     SELECT code, ?, ?, ?, ?, ?, ? FROM invites WHERE code = ? RETURNING id`
+     SELECT code, ?1, ?2, ?3, ?4, ?5, ?6 FROM invites
+     WHERE code = ?7 AND revoked = 0 AND (SELECT count(*) FROM feedback WHERE code = ?7) < max_uses RETURNING id`
   ).bind(b.rating, text(b.laugh, 300), SLOW.has(b.slow) ? b.slow : null, text(b.confusing, 300), b.again, b.pay, code).first();
+  if (!row && CODE.test(code) && await env.DB.prepare('SELECT 1 FROM invites WHERE code = ? AND revoked = 0').bind(code).first()) {
+    return json({ ok: false, error: 'Ya tenemos todas las respuestas de vuestra mesa. ¡Gracias!' }, 403);
+  }
   if (!row) return json({ ok: false, error: 'No encontramos vuestra invitación. Abre el test desde el enlace del correo o desde el móvil con el que habéis jugado' }, 403);
   return json({ ok: true });
+}
+
+const ROUTES = {
+  '/api/waitlist': [waitlist, 'LIM_FORM'],
+  '/api/invite': [invite, 'LIM_INVITE'],
+  '/api/event': [event, 'LIM_EVENT'],
+  '/api/feedback': [feedback, 'LIM_FORM'],
+};
+
+/** Solo nuestras páginas: un formulario o un script de otra web no puede usar la API. */
+function ownPage(request) {
+  if (!/^application\/json\b/i.test(request.headers.get('content-type') || '')) return false;
+  const origin = request.headers.get('origin');
+  if (!origin) return true;
+  try { return new URL(origin).host === (request.headers.get('host') || new URL(request.url).host); } catch { return false; }
 }
 
 export default {
@@ -84,16 +125,20 @@ export default {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) {
       if (request.method !== 'POST') return json({ ok: false, error: 'Método no permitido' }, 405);
+      const route = Object.hasOwn(ROUTES, url.pathname) && ROUTES[url.pathname];
+      if (!route) return json({ ok: false, error: 'No encontrado' }, 404);
+      if (!ownPage(request)) return json({ ok: false, error: 'Petición no válida' }, 403);
+      const [handler, limiter] = route;
       try {
-        if (url.pathname === '/api/waitlist') return await waitlist(request, env);
-        if (url.pathname === '/api/invite') return await invite(request, env);
-        if (url.pathname === '/api/event') return await event(request, env);
-        if (url.pathname === '/api/feedback') return await feedback(request, env);
+        const ip = request.headers.get('cf-connecting-ip') || 'local';
+        if (env[limiter] && !(await env[limiter].limit({ key: url.pathname + ' ' + ip })).success) {
+          return json({ ok: false, error: 'Demasiados intentos seguidos. Espera un minuto y vuelve a probar.' }, 429);
+        }
+        return await handler(request, env);
       } catch (err) {
         console.error(err);
         return json({ ok: false, error: 'Algo ha fallado. Inténtalo de nuevo.' }, 500);
       }
-      return json({ ok: false, error: 'No encontrado' }, 404);
     }
     return env.ASSETS.fetch(request);
   },

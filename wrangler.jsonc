@@ -19,5 +19,11 @@
       "migrations_dir": "./migrations"
     }
   ],
+  // Peticiones por minuto y por IP. Los límites viven en la red de Cloudflare: no se guarda ninguna IP.
+  "ratelimits": [
+    { "name": "LIM_INVITE", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "LIM_FORM", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } },
+    { "name": "LIM_EVENT", "namespace_id": "1003", "simple": { "limit": 20, "period": 60 } }
+  ],
   "observability": { "enabled": true }
 }
