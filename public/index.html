@@ -157,8 +157,6 @@
       <form id="wf" novalidate>
         <label class="f" for="email">Tu correo</label>
         <input type="email" id="email" name="email" autocomplete="email" required placeholder="tu@correo.com">
-        <label class="f" for="tt">Tu usuario de TikTok (opcional)</label>
-        <input type="text" id="tt" name="tiktok" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="31" placeholder="@usuario">
         <label class="f" for="size">¿Cuántos soléis ser en las quedadas?</label>
         <select id="size" name="size">
           <option value="">Prefiero no decirlo</option><option value="3">2–3</option><option value="5">4–5</option><option value="8">6–8</option><option value="10">9 o más</option>
@@ -236,11 +234,11 @@ $('wf').addEventListener('submit', async e => {
   try {
     const size = $('size').value ? Number($('size').value) : undefined;
     const r = await fetch('/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ email, size, source, tiktok: $('tt').value.trim() || undefined, news: $('news').checked, consent: true, adult: true, web: $('web').value }) });
+      body: JSON.stringify({ email, size, source, news: $('news').checked, consent: true, adult: true, web: $('web').value }) });
     const j = await r.json().catch(() => ({}));
     if (r.ok && j.ok) { $('wf').hidden = true; $('lista-txt').hidden = true; $('ok').hidden = false; return; }
     fail(j.error || 'No hemos podido registrar tu solicitud. Inténtalo otra vez.');
-  } catch { fail('Sin conexión. Inténtalo de nuevo en un momento.'); }
+  } catch (e) { console.error(e); fail(navigator.onLine === false ? 'Sin conexión. Inténtalo de nuevo en un momento.' : 'No hemos podido enviar tu solicitud. Inténtalo de nuevo en un momento.'); }
   $('send').disabled = false; $('send').textContent = 'Pedir invitación';
 });
 </script>

@@ -42,3 +42,4 @@ Beta privada navideña: 50 personas (unas 10–12 mesas) por invitación manual 
 - 2026-12-16 · Dominio sorianacion.com conectado (www redirige con `wrangler.www.jsonc`); enlaces de invitación, test y TikTok actualizados. La dirección antigua sigue activa.
 - 2026-12-16 · Lema nuevo («Ahora sí que empieza la fiesta de la democracia») en landing, portada del juego, banner y mosaico. Despieces interactivos de tres partidos y del tablero en la landing (`public/js/despiece.js`); tablero debajo de la invitación. Publicado.
 - 2026-12-16 · Cuatro casillas de ejemplo en la landing, dentro de «Cómo se juega» (4, 6, 31 y 34). Texto de portada con la historia (2035, España ha petado). Publicado.
+- 2026-12-16 · Arreglado el formulario de invitación: un dibujo con id «tt» pisaba el campo de TikTok y ninguna petición salía («Sin conexión»). Nuevo `test/ids.test.js` que lo vigila. Quitado el campo de TikTok del formulario. Publicado.
