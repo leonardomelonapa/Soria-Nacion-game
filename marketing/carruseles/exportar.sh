@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Exporta los carruseles a PNG 1080×1920 con Chrome sin ventana.
-# Requisitos: `PORT=8137 npm start` en marcha. Uso: bash marketing/carruseles/exportar.sh
+# Requisitos: `PORT=8137 npm start` en marcha.
+# Uso: bash marketing/carruseles/exportar.sh             (todos)
+#      bash marketing/carruseles/exportar.sh navidad 7   (solo uno, con su número de diapositivas)
 set -e
 CHROME="${CHROME:-/c/Program Files/Google/Chrome/Application/chrome.exe}"
 BASE="${BASE:-http://localhost:8137}"
@@ -15,5 +17,14 @@ export_set () { # nombre número_de_diapositivas
     echo "$OUT/$1-$s.png"
   done
 }
+if [ -n "$1" ]; then export_set "$1" "$2"; exit; fi
 export_set como 6
 export_set etiqueta 6
+export_set casillas 7
+export_set momentos 7
+export_set provocador 6
+export_set opuesto 6
+export_set navidad 7
+export_set secretos 7
+export_set tablero 7
+export_set carta 7

@@ -8,6 +8,8 @@
   Plantilla de diapositivas para TikTok (1080 × 1920). Una diapositiva por URL:
     /marketing/carruseles/carrusel.html?c=como&s=1      (carrusel «Cómo se juega», con capturas del juego)
     /marketing/carruseles/carrusel.html?c=etiqueta&s=1  (carrusel «Etiqueta a tu amigo»)
+    Otros: casillas, momentos, provocador, opuesto, navidad
+    Despieces: secretos (partidos), tablero, carta
   Se sirve con `npm start` (las capturas salen del arnés test/e2e/autoplay.html).
   Exportar: ver marketing/carruseles/exportar.sh
   Zonas seguras de TikTok: 150 px arriba, 420 px abajo y 140 px a la derecha libres.
@@ -26,12 +28,12 @@
   .step{display:inline-flex;align-items:center;justify-content:center;width:110px;height:110px;border:5px solid var(--ink);border-radius:50% 46% 54% 48%/48% 54% 46% 52%;
     background:var(--ochre);font-family:var(--mark);font-size:64px;box-shadow:5px 6px 0 var(--ink);flex:none}
   .row{display:flex;align-items:center;gap:28px}
-  .phone{align-self:center;width:540px;height:1168px;border:14px solid var(--ink);border-radius:64px;background:var(--ink);box-shadow:10px 12px 0 rgba(22,22,22,.85);overflow:hidden;position:relative;transform:rotate(-1.2deg)}
+  .phone{flex:none;align-self:center;width:540px;height:1168px;border:14px solid var(--ink);border-radius:64px;background:var(--ink);box-shadow:10px 12px 0 rgba(22,22,22,.85);overflow:hidden;position:relative;transform:rotate(-1.2deg)}
   .phone iframe{position:absolute;left:5px;top:36px;width:390px;height:844px;border:0;transform-origin:0 0;transform:scale(1.2845)}
   .phone::before{content:"";position:absolute;left:50%;top:10px;width:120px;height:18px;margin-left:-60px;border-radius:12px;background:#000;z-index:2}
   .phone::after{content:"";position:absolute;left:50%;bottom:8px;width:150px;height:6px;margin-left:-75px;border-radius:4px;background:#F8F7F2;opacity:.85}
   .sticker{position:absolute;width:300px;filter:drop-shadow(6px 8px 0 rgba(22,22,22,.9))}
-  .brand{font-family:var(--logo);font-size:150px;line-height:.86;text-transform:uppercase}
+  .brand{font-family:var(--logo);font-size:150px;line-height:.86;text-transform:uppercase;-webkit-text-stroke:5px var(--ink)}
   .cta{display:inline-flex;align-self:flex-start;padding:22px 40px;border:5px solid var(--ink);border-radius:18px 7px 16px 9px/9px 17px 8px 18px;background:var(--purl);box-shadow:6px 8px 0 var(--ink);
     font-family:var(--mark);font-size:54px}
   .note{align-self:flex-start;padding:18px 26px;background:var(--note);border:4px solid var(--ink);font-weight:800;font-size:34px;transform:rotate(-1.5deg)}
@@ -41,26 +43,180 @@
   .party .sl{font-weight:900;text-transform:uppercase;font-size:44px;letter-spacing:.02em}
   .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;max-width:840px}
   .grid img{width:100%}
+  .casilla{position:relative;align-self:stretch;margin-top:34px;padding:92px 48px 60px;background:var(--sheet);border:7px solid var(--ink);border-radius:34px 22px 38px 20px;box-shadow:12px 14px 0 var(--ink);transform:rotate(-1deg);display:flex;flex-direction:column;gap:36px}
+  .casilla .n{position:absolute;left:34px;top:-70px;min-width:140px;height:140px;padding:0 20px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:6px solid var(--ink);border-radius:50% 46% 54% 48%/48% 54% 46% 52%;background:var(--c,var(--pur));font-family:var(--mark);font-size:82px}
+  .casilla .ct{font-family:var(--mark);font-size:104px;line-height:.98;text-wrap:balance}
+  .casilla p{margin:0;font-size:54px;line-height:1.28;font-weight:600}
+  .casilla .pena{align-self:flex-start;padding:12px 22px;background:var(--note);border:4px solid var(--ink);font-weight:800;font-size:45px;line-height:1.2}
+  .casilla img{position:absolute;right:-40px;top:-170px;width:330px;transform:rotate(7deg)}
+  .publico{display:flex;justify-content:center;gap:20px;margin-top:auto}
+  .publico img{width:230px}.publico img:nth-child(2){margin-top:36px}
+  .chips{display:flex;flex-wrap:wrap;gap:16px}
+  .chips span{padding:12px 26px;border:5px solid var(--ink);border-radius:18px 9px 20px 8px;background:var(--sheet);font-weight:800;font-size:42px}
+  .party.s{margin-top:0;gap:14px}.party.s img{width:560px}.party.s .pn{font-size:88px}.party.xl{margin:auto 0;gap:24px}.party.xl img{width:720px}.party.xl .pn{font-size:104px}
+  .flecha{font-family:var(--mark);font-size:52px}
+  .fan{position:relative;height:560px;margin-top:20px}
+  .fan img{position:absolute}
   .foot{position:absolute;left:72px;bottom:430px;font-weight:800;font-size:26px;color:var(--ink2);letter-spacing:.04em;text-transform:uppercase}
   .stamp{position:absolute;left:600px;top:760px;padding:10px 20px;border:5px solid var(--red);color:var(--red);font-weight:900;font-size:34px;text-transform:uppercase;transform:rotate(8deg);letter-spacing:.06em}
+  /* ---------- Despieces: piezas sueltas (.pz), etiquetas (.lab) y líneas guía (#guias) ---------- */
+  .plano{background:var(--paper) linear-gradient(rgba(22,22,22,.055) 2px,transparent 2px) 0 0/54px 54px;background-image:linear-gradient(rgba(22,22,22,.055) 2px,transparent 2px),linear-gradient(90deg,rgba(22,22,22,.055) 2px,transparent 2px);background-size:54px 54px}
+  .plano h1,.plano h2,.plano p.sub,.plano .eyebrow{position:relative;z-index:3}
+  .pz{position:absolute;width:0;height:0}
+  .pz>*{position:absolute;left:0;top:0;translate:-50% -50%}
+  .pz.gris{opacity:.4;filter:grayscale(1) drop-shadow(0 6px 0 var(--ink)) !important}
+  .iso{filter:drop-shadow(0 var(--g,9px) 0 var(--ink))}
+  #guias{position:absolute;left:0;top:0;width:1080px;height:1920px;z-index:4;pointer-events:none}
+  #ejes{position:absolute;left:0;top:0;width:1080px;height:1920px;pointer-events:none}
+  .lab{position:absolute;z-index:5;box-sizing:border-box;padding:10px 18px;background:var(--sheet);border:4px solid var(--ink);border-radius:18px 7px 16px 9px/9px 17px 8px 18px;font-weight:800;font-size:34px;line-height:1.12}
+  .lab small{display:block;font-size:29px;font-weight:600;color:var(--ink2);line-height:1.16;margin-top:4px}
+  .lab.sec{background:var(--red);font-size:40px;transform:rotate(-2deg)}.lab.sec small{color:var(--ink);font-weight:700;font-size:31px}
+  .lab.oro{background:#EBD298}.lab.col{background:#A9D0CB}
+  .pie{position:absolute;z-index:5;left:72px;right:140px;bottom:430px;font-size:38px;line-height:1.25;font-weight:700}
+  .pie b{background:linear-gradient(transparent 58%,var(--purl) 58%,var(--purl) 92%,transparent 92%);font-weight:900}
+  /* Casilla del tablero, con el mismo aspecto que .cell en public/css/styles.css */
+  .cas{width:100px;height:100px;box-sizing:border-box;position:relative;overflow:hidden;isolation:isolate;background:var(--sheet);border:3px solid var(--ink);border-radius:14px 7px 13px 8px/8px 14px 7px 13px}
+  .cas::before{content:"";position:absolute;inset:-6%;z-index:-1;background:var(--sc,transparent);opacity:.62;-webkit-mask:var(--cera) center/100% 100% no-repeat;mask:var(--cera) center/100% 100% no-repeat}
+  .cas .n{position:absolute;left:8px;top:2px;font-family:var(--mark);font-size:29px;line-height:1.1}
+  .cas .av{position:absolute;right:5px;top:5px;width:34px}
+  .cas .s{position:absolute;left:4px;right:4px;top:38px;bottom:4px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-stretch:80%;font-size:17px;line-height:1.02}
+  .tab{position:relative}.tab .cas{position:absolute;width:auto;height:auto}
+  .tab .cas .n{left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:40px}
+  .hueco{position:absolute;box-sizing:border-box;border:2.5px dashed rgba(22,22,22,.3);border-radius:10px}
+  /* Piezas de una carta, con el mismo aspecto que .sc-card */
+  .ficha{width:600px;box-sizing:border-box;background:var(--sheet);border:4px solid var(--ink);border-radius:18px 8px 17px 10px/10px 17px 9px 18px;position:relative;overflow:hidden}
+  .f-cab{display:flex;align-items:center;gap:18px;padding:14px 22px;height:124px}
+  .f-cab .no{flex:none;width:80px;height:80px;display:grid;place-items:center;border:4px solid var(--ink);border-radius:50% 46% 54% 48%/48% 54% 46% 52%;font-family:var(--mark);font-size:42px;transform:rotate(-4deg)}
+  .f-cab .eyebrow{font-size:18px}.f-cab .ti{font-family:var(--mark);font-size:33px;line-height:1;margin-top:4px}
+  .f-art{height:350px;display:flex;flex-direction:column}.f-art img{flex:1;min-height:0;width:100%;object-fit:contain}
+  .f-art .cap{border-top:4px solid var(--ink);text-align:center;font-weight:700;font-size:25px;padding:9px}
+  .f-banda{padding:16px 22px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;font-size:27px;line-height:1.15}
+  .f-reto{padding:22px 24px;font-size:29px;line-height:1.24;font-weight:500}
+  .f-letra{padding:20px 24px;font-size:29px;line-height:1.24;font-weight:700;border-style:dashed;background:var(--note)}
+  .f-bot{padding:20px;background:#D3D3C9;display:flex;flex-direction:column;gap:18px}
+  .f-bot div{padding:16px;background:var(--sheet);border:4px solid var(--ink);border-radius:18px 7px 16px 9px/9px 17px 8px 18px;box-shadow:4px 6px 0 var(--ink);text-align:center;text-transform:uppercase;font-weight:800;font-size:25px}
+  .f-bot div+div{background:var(--red)}
+  .disco{width:400px;height:400px;box-sizing:border-box;border:9px solid var(--ink);border-radius:50% 46% 54% 48%/48% 54% 46% 52%;overflow:hidden}
 </style>
 </head>
 <body>
 <div id="root"></div>
 <script type="module">
 import { CHARACTERS } from '/js/data/characters.js';
+import { BOARD, REF } from '/js/data/board.js';
+import { TRAPS, TRAP_POOL_SIZES } from '/js/data/traps.js';
+import { assignTraps } from '/js/engine.js';
+import { by, careta, trozo, escena, mascaraCera } from '/marketing/marca.js';
 const Q = new URLSearchParams(location.search);
 const c = Q.get('c') || 'como', s = +(Q.get('s') || 1);
-const by = id => CHARACTERS.find(x => x.id === id);
-const careta = id => { const p = by(id);
-  return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="112 -6 244 218"><defs><clipPath id="c"><ellipse cx="234" cy="103" rx="120" ry="107"/></clipPath></defs><ellipse cx="234" cy="103" rx="120" ry="107" fill="' + p.bg + '"/><g clip-path="url(#c)">' + p.svg + '</g><ellipse cx="234" cy="103" rx="120" ry="107" fill="none" stroke="#161616" stroke-width="6"/></svg>'); };
 const phone = until => '<div class="phone"><iframe src="/test/e2e/autoplay.html?players=4&until=' + until + '&w=390&h=844"></iframe></div>';
-const ctaSlide = () => '<div class="eyebrow">Beta privada · 50 plazas</div><h1>¿Jugáis el <em>finde</em>?</h1>' +
-  '<p class="sub">Pídenos invitación por mensaje directo. Si no llegas, apúntate a la lista de espera: enlace en la bio.</p>' +
+const ctaSlide = (h = '¿Jugáis el <em>finde</em>?') => '<div class="eyebrow">Beta privada · 50 plazas</div><h1>' + h + '</h1>' +
+  '<p class="sub">Pídenos invitación por mensaje directo y te la mandamos al correo.</p>' +
   '<div class="grid">' + ['leo', 'animalista', 'elisa', 'pablo', 'patch', 'luna'].map(id => '<img src="' + careta(id) + '" alt="">').join('') + '</div>' +
   '<div class="brand">Soria<br>Nación</div><div class="foot">Solo +18 · Bebe con cabeza</div>';
 
+const cta = h => () => ctaSlide(h);
+const fan = ids => '<div class="fan">' + ids.map((id, i) => '<img src="' + careta(id) + '" alt="" style="width:400px;left:' + [0, 420, 215][i] + 'px;top:' + [20, 0, 230][i] + 'px;transform:rotate(' + [-9, 8, -2][i] + 'deg)">').join('') + '</div>';
+const desliza = '<div class="note" style="margin-top:auto">Desliza →</div>';
+/** Casilla del tablero: el número sale de board.js para que no se desajuste. */
+const casilla = (n, title, text, pena, color) => () => { if (!BOARD[n - 1]) throw new Error('Casilla ' + n);
+  return '<div class="eyebrow">Casilla ' + n + ' de ' + BOARD.length + '</div><div class="casilla" style="margin-top:80px;--c:' + (color || '#B98AD6') + '"><div class="n">' + n + '</div><div class="ct">' + title + '</div><p>' + text + '</p><div class="pena">' + pena + '</div></div><div class="publico">' + [0, 4, 8].map(k => '<img src="' + careta(CHARACTERS[(n + k) % CHARACTERS.length].id) + '" alt="">').join('') + '</div>'; };
+/** Trampa de partido. */
+const trampa = (id, eyebrow, title, text, pena) => () => '<div class="eyebrow">' + eyebrow + '</div><div class="casilla" style="margin-top:190px"><img src="' + careta(id) + '" alt=""><div class="ct" style="font-size:60px;max-width:500px;color:' + by(id).acc + '">' + by(id).name + '</div><div class="ct">' + title + '</div><p>' + text + '</p><div class="pena">' + pena + '</div></div>';
+const perfil = (answers, id) => () => '<div class="eyebrow">Si la mesa dice que eres…</div><div class="chips">' + answers.map(a => '<span>' + a + '</span>').join('') + '</div><div class="flecha">↓ te toca encabezar</div><div class="party s"><img src="' + careta(id) + '" alt=""><div class="pn" style="color:' + by(id).acc + '">' + by(id).name + '</div><div class="sl">' + by(id).slogan.join(' ') + '</div></div>';
+const cena = (who, id) => () => '<div class="eyebrow">En tu cena hay alguien que…</div><h1>' + who + '</h1><div class="party xl"><img src="' + careta(id) + '" alt=""><div class="pn" style="color:' + by(id).acc + '">' + by(id).name + '</div><div class="sl">' + by(id).slogan.join(' ') + '</div></div>';
+
+/* ---------- Despieces ----------
+   pz = pieza suelta centrada en (x, y); lab = etiqueta con línea guía hasta la pieza `to` (id, más un desplazamiento
+   opcional en fracción de su tamaño: 'calva:.2,-.3'); eje = línea discontinua que une dos piezas del mismo montaje. */
+const pz = (id, x, y, html, o = {}) => '<div class="pz ' + (o.cls || '') + '" data-id="' + id + '" style="left:' + x + 'px;top:' + y + 'px;' + (o.st || '') + '">' + html + '</div>';
+const iso = (html, z = 1, rz = -30, rx = 56) => '<div style="transform:scale(' + z + ') rotateX(' + rx + 'deg) rotateZ(' + rz + 'deg)"><i data-a style="position:absolute;left:50%;top:50%"></i><i data-r style="position:absolute;left:97%;top:50%"></i>' + html + '</div>';
+const lab = (to, x, y, w, t, small, o = {}) => '<div class="lab ' + (o.cls || '') + '" data-to="' + to + '" data-lado="' + (o.lado || '') + '" style="left:' + x + 'px;top:' + y + 'px;width:' + w + 'px">' + t + (small ? '<small>' + small + '</small>' : '') + '</div>';
+const eje = (a, b) => '<i data-eje="' + a + '|' + b + '"></i>';
+const pie = t => '<div class="pie">' + t + '</div>';
+
+// Partido desmontado: cada pieza sale del dibujo real (números de elemento en characters.js).
+const partes = (id, list) => list.map(([k, spec, x, y, z, rot]) => { const t = trozo(id, spec); return pz(k, x, y, '<img src="' + t.src + '" alt="" style="width:' + Math.round(t.w * z) + 'px;max-width:none;' + (rot ? 'transform:rotate(' + rot + 'deg)' : '') + '">'); }).join('');
+const secreto = (id, piezas, ejes, labs, remate) => () => '<div class="eyebrow">' + by(id).role + '</div><h2 style="font-size:84px;color:' + by(id).acc + '">' + by(id).name + '</h2>' +
+  ejes.map(e => eje(...e)).join('') + partes(id, piezas) + labs.map(l => lab(...l)).join('') + pie(remate);
+
+// Tablero: las trampas se reparten con el motor del juego, con una semilla fija para que el dibujo no cambie.
+const MESA = ['luna', 'leo', 'pablo', 'ivan'];
+const azar = (n => () => (n = (n * 16807) % 2147483647) / 2147483647)(2026);
+const REPARTO = assignTraps(MESA, TRAP_POOL_SIZES, azar);
+const COLOR = { oca: '#D9A93E', start: '#3E9B57', ref: '#EF4B45', end: '#D9A93E' };
+const trampaDe = n => { const r = REPARTO[n]; return { char: r.char, s: TRAPS[r.char][r.idx].s }; };
+const cas = (n, o = {}) => { const b = BOARD[n - 1], t = b.k === 'trap' ? (o.trampa || trampaDe(n)) : null;
+  return '<div class="cas"' + (o.id ? ' data-id="' + o.id + '"' : '') + ' style="--sc:' + (t ? by(t.char).acc : COLOR[b.k] || 'transparent') + ';' + (o.st || '') + '"><span class="n">' + n + '</span>' + (o.solo ? '' : (t ? '<img class="av" src="' + careta(t.char) + '" alt="">' : '') + '<span class="s">' + (t ? t.s : b.s) + '</span>') + '</div>'; };
+const tablero = (k, u) => { let h = '<div class="tab" style="width:' + 5 * u + 'px;height:' + 8 * u + 'px">';
+  BOARD.forEach((b, i) => { const r = Math.floor(i / 5), q = i % 5, cx = r % 2 ? 4 - q : q, pos = 'left:' + (cx * u + 4) + 'px;top:' + ((7 - r) * u + 4) + 'px;width:' + (u - 8) + 'px;height:' + (u - 8) + 'px;';
+    h += k.includes(b.k) ? cas(i + 1, { solo: 1, st: pos, id: 'b' + (i + 1) }) : '<div class="hueco" style="' + pos + '"></div>'; });
+  return h + '</div>'; };
+const cuantas = k => BOARD.filter(b => b.k === k).length;
+const capas = (n, x, y, z, dy, list) => list.map(([k, html], i) => pz(k, x, y - i * dy, iso('<div style="position:relative;width:100px;height:100px">' + html + '</div>', z), { cls: 'iso', st: '--g:' + (i ? 7 : 16) + 'px' })).join('');
+const marco = 'position:absolute;inset:0;box-sizing:border-box;border-radius:14px 7px 13px 8px/8px 14px 7px 13px;border:3px solid var(--ink);';
+
+// Carta: «La Ceremonia del Cacao…», tal cual sale en el juego. Ana encabeza Soria Slow y Dani ha caído en la casilla 22.
+const CARTA = TRAPS.luna.find(t => t.s === 'Cacao'), CN = 22;
+const PIEZAS = {
+  cab: '<div class="ficha f-cab"><span class="no">' + CN + '</span><div><div class="eyebrow">Casilla trampa · turno de Dani</div><div class="ti">' + CARTA.t + '</div></div></div>',
+  art: '<div class="ficha f-art"><img src="' + escena('luna') + '" alt=""><div class="cap">Ana, cabeza de lista de ' + by('luna').name + '</div></div>',
+  banda: '<div class="ficha f-banda">Trampa de ' + by('luna').name + ': actúa Ana · provoca Dani</div>',
+  reto: '<div class="ficha f-reto">' + CARTA.x + '</div>',
+  letra: '<div class="ficha f-letra">' + CARTA.x2 + '</div>',
+  bot: '<div class="ficha f-bot"><div>Aguantó el papel: Ana avanza 1</div><div>Se salió del papel</div></div>',
+};
+const pila = (x, ys, z, foco) => Object.keys(PIEZAS).map((k, i) => [k, i]).reverse().map(([k, i]) => pz((foco ? 'm-' : '') + k, x + (k === foco ? 110 : 0), ys[i], iso(PIEZAS[k], z, -24, 54), { cls: 'iso' + (foco && k !== foco ? ' gris' : '') })).join('');
+const piezaCarta = (k, n, title, text, y, z = 1.36) => () => '<div class="eyebrow">Pieza ' + n + ' de ' + Object.keys(PIEZAS).length + '</div><h2 style="font-size:76px">' + title + '</h2><p class="sub">' + text + '</p>' +
+  pila(350, [1010, 1080, 1180, 1250, 1335, 1410], .58, k) + pz('grande', 490, y, '<div style="zoom:' + z + ';transform:rotate(-1.2deg)">' + PIEZAS[k] + '</div>', { st: 'z-index:3;filter:drop-shadow(10px 12px 0 var(--ink))' }) + '<i data-zoom="m-' + k + '|grande"></i>';
+
 const C = {
+  // Casillas y trampas reales, resumidas de board.js y traps.js.
+  casillas: [
+    () => '<div class="eyebrow">Juego de beber · Política española</div><h1>5 pruebas que van a <em>acabar</em> con tu grupo de amigos</h1><p class="sub">Todas están en el juego. Piensa bien con quién las haces.</p>' + fan(['aurelio', 'luna', 'fermin']) + desliza,
+    casilla(16, 'Encuesta del CIS', 'Haz una pregunta indiscreta y apuesta cuántas manos se van a levantar.', 'Si clavas el número, subes a la 28', '#D9A93E'),
+    casilla(23, 'Yo nunca: comisión de investigación', 'Clávale la mirada a alguien y di un «yo nunca he…» pensado para que tenga que beber.', 'Si no bebe nadie, bebes tú 3'),
+    trampa('aurelio', 'Trampa de partido', 'La ronda de cumplidos', 'Toda la mesa te dice algo bonito y sincero mirándote a los ojos. Solo puedes contestar lo que diría Alejandro Magno.', 'Si das las gracias, vaso de penalti'),
+    trampa('elisa', 'Trampa de partido', '¿Cuánto cuesta un café?', 'Te preguntan a toda velocidad el precio de cinco cosas normales. Contesta con cifras de otro planeta.', 'Si dices un precio realista, hidalgo'),
+    casilla(36, 'Moción de censura', 'Cada jugador te reprocha algo disparatado que nunca has hecho. Justifícalo de la forma más surrealista posible.', 'Si pierdes, retrocedes 5 y bebes 3', '#EF4B45'),
+    cta('¿Tu grupo <em>aguanta</em>?'),
+  ],
+  // Se nombra el momento, no a la persona. Reparto entre partidos y uno extranjero.
+  momentos: [
+    () => '<div class="eyebrow">Política española · Nivel experto</div><h1>Hemos metido el <em>Anotop At</em> en un juego de beber</h1><p class="sub">Y cuatro momentos más que no vamos a superar nunca.</p>' + fan(['elisa', 'patch', 'pablo']) + desliza,
+    casilla(2, 'El Anotop At', 'Repite tres veces, rápido y sin trabarte: «Un vaso es un vaso y un plato es un plato».', 'Si te trabas, bebes 2'),
+    casilla(6, 'El Falcon', 'Quieres el avión oficial para ir a un concierto. Tienes 15 segundos para convencer a la prensa de que era imprescindible.', 'Si cuela, vuelas a la 12', '#D9A93E'),
+    casilla(27, 'Me he equivocado de botón', 'Cinco preguntas de sí o no a toda velocidad. Tienes que contestar siempre mentira.', 'Si dices una verdad, vuelves a la 18', '#D9A93E'),
+    casilla(31, 'La república de los 8 segundos', 'Tienes 8 segundos para terminarte lo que te quede en el vaso y declarar la independencia.', 'Si no llegas, una ronda con esposas', '#EF4B45'),
+    casilla(34, 'Se comen los perros', 'La mesa termina la frase «En Valladolid se comen…». Tienes 20 segundos para demostrarlo.', 'Si te creen, avanzas 2'),
+    cta('¿Qué momento <em>falta</em>?'),
+  ],
+  provocador: [
+    () => '<div class="eyebrow">Guía práctica</div><h1>Cómo hacer que tu amigo se <em>salga del papel</em></h1><p class="sub">Puede reírse todo lo que quiera. Lo que no puede es volver a hablar como es.</p>' + fan(['leo', 'edu', 'luna']) + desliza,
+    trampa('leo', 'Tú eres el Provocador', 'Pídele calma', 'Está exigiendo mano dura a gritos. Tú le pides que te explique la Agenda 2030 con tranquilidad.', 'Si se ablanda, bebe 4'),
+    trampa('luna', 'Tú eres el Provocador', 'Es agua del grifo', 'Está catando un «elixir milenario» con notas de pinar. Tú la has visto salir del grifo. Cuéntalo.', 'Si lo reconoce, bebe 3 y retrocede 1'),
+    trampa('pablo', 'Tú eres el Provocador', 'Pídele favores', 'La hora, una servilleta, un poco de atención. Durante dos rondas tiene que cobrarte por todo.', 'Si hace algo gratis, bebe 4'),
+    trampa('edu', 'Tú eres el Provocador', 'Sácale un taco', 'Lleva tres rondas de penitencia sin decir ni una palabrota. Haz lo que haga falta.', 'Si se le escapa una, bebe 3'),
+    cta('¿A quién vas a <em>provocar</em>?'),
+  ],
+  // Combinaciones comprobadas con assignOpposites() del motor: salen siempre para un solo jugador.
+  opuesto: [
+    () => '<div class="eyebrow">El test de la mesa</div><h1>Dime cómo eres y te digo qué partido <em>te toca</em></h1><p class="sub">Cinco preguntas. Las contestan tus amigos, no tú. Y te cae justo lo contrario.</p>' + fan(['ivan', 'elisa', 'marcos']) + desliza,
+    perfil(['De izquierdas', 'Festival', 'De pueblo', 'Llora a mares', 'Repartiría un millón'], 'elisa'),
+    perfil(['De derechas', 'Festival', 'De pueblo', 'No llora jamás', 'Todo a cripto'], 'edu'),
+    perfil(['De derechas', 'Misa', 'De urbanización', 'Llora a escondidas', 'Se haría un búnker'], 'patch'),
+    perfil(['De izquierdas', 'Festival', 'De barrio', 'Llora a mares', 'Repartiría un millón'], 'aurelio'),
+    cta('¿Y a ti qué <em>te tocaría</em>?'),
+  ],
+  navidad: [
+    () => '<div class="eyebrow">Especial Navidad</div><h1>Los 5 partidos que se sientan en tu <em>cena de Navidad</em></h1><p class="sub">Etiqueta a tu familia. O no, que luego hay que verse en Reyes.</p>' + fan(['animalista', 'fermin', 'leo']) + desliza,
+    cena('Da un mitin antes del primer <em>langostino</em>', 'leo'),
+    cena('Pregunta qué cena el <em>perro</em>', 'animalista'),
+    cena('Se va a las once porque <em>madruga</em>', 'aurelio'),
+    cena('Se lleva <em>seis táperes</em>, por si acaso', 'fermin'),
+    cena('Trae su propio turrón <em>sin azúcar</em>', 'luna'),
+    cta('En el juego les toca <em>lo contrario</em>'),
+  ],
   como: [
     () => '<div class="stamp">Beta</div><div class="eyebrow">Juego de beber · Política española</div>' +
       '<h1>Hemos hecho un juego para <em>destrozar</em> amistades</h1><p class="sub">Tus amigos eligen tu partido político. Spoiler: el que menos te pega.</p>' +
@@ -71,7 +227,7 @@ const C = {
     () => '<div class="row"><div class="step">2</div><h2>Y te toca el partido opuesto</h2></div>' + phone('reveal'),
     () => '<div class="row"><div class="step">3</div><h2>Una Oca de 40 casillas</h2></div><p class="sub" style="margin-top:-18px">Escaños, el Falcon, la moción de censura, el Anotop At…</p>' + phone('board'),
     () => '<div class="row"><div class="step">4</div><h2>No te salgas del papel</h2></div><p class="sub" style="margin-top:-18px">Un Provocador intenta que hables como tú. Si lo consigue, bebes.</p>' + phone('trap'),
-    ctaSlide,
+    cta(),
   ],
   etiqueta: [
     () => '<div class="eyebrow">Etiqueta a tu amigo</div><h1>¿Qué partido <em>encabezaría</em> tu amigo?</h1><p class="sub">El que menos le pega, claro.</p>' +
@@ -80,12 +236,118 @@ const C = {
       const p = by(id);
       return '<div class="eyebrow">Etiqueta…</div><h1>' + who + '</h1><div class="party"><img src="' + careta(id) + '" alt=""><div class="pn" style="color:' + p.acc + '">' + p.name + '</div><div class="sl">' + p.slogan.join(' ') + '</div></div>';
     }),
-    ctaSlide,
+    cta(),
+  ],
+  // Los objetos que se señalan están en el dibujo real de cada partido.
+  secretos: [
+    () => '<div class="eyebrow">Despiece · 6 partidos</div><h1 style="font-size:78px">Hemos desmontado 6 partidos. <em>Todos esconden algo</em></h1>' +
+      eje('cabeza', 'cuerpo') + eje('cuerpo', 'pies') + eje('cuerpo', 'lata') + eje('cuerpo', 'mochila') + eje('mochila', 'pizza') +
+      partes('fermin', [['mochila', '0-2', 715, 960, 1.75, 8], ['pies', '4-6', 360, 1420, 2.1], ['cuerpo', '7-17', 360, 1130, 2.1], ['lata', '20-22', 150, 1290, 3, -10], ['cabeza', '31-44', 360, 720, 2.2], ['pizza', '3', 730, 1260, 5, 8]]) +
+      lab('cabeza:.4,-.1', 620, 640, 320, by('fermin').name, 'Listo para el colapso', { lado: 'l' }) + lab('pizza:-.08,.18', 560, 1380, 380, 'Esto no tendría que estar aquí', '', { cls: 'sec', lado: 't' }) + '<div class="note" style="position:absolute;left:690px;top:530px;z-index:6">Desliza →</div>',
+    secreto('leo', [['pies', '0-7', 410, 1335, 1.9], ['cuerpo', '8-17,21', 400, 1040, 1.9], ['espejo', '28-32', 165, 1010, 3], ['cabeza', '34-124', 400, 620, 2], ['crema', '18-20', 790, 950, 6]],
+      [['cabeza', 'cuerpo'], ['cuerpo', 'pies'], ['cuerpo', 'crema'], ['cuerpo', 'espejo']],
+      [['cabeza:.2,-.36', 660, 400, 280, 'Calva pulida', 'A diario'], ['pies:.28,.3', 610, 1300, 330, 'Botas de pisar', 'Hoy, una margarita'], ['espejo:0,.3', 72, 1150, 220, 'Espejo', 'Para la calva'], ['crema:0,.4', 575, 1130, 365, 'Crema factor 50', 'Pieza oculta', { cls: 'sec', lado: 't' }]],
+      'Predica mano dura. <b>Usa skincare coreano.</b>'),
+    secreto('ivan', [['pies', '0,1,5-7', 400, 1305, 1.9], ['cuerpo', '8-10', 400, 1060, 2], ['copa', '14,15', 160, 1020, 2.7, -6], ['cabeza', '19-29', 390, 640, 2], ['balon', '2-4', 780, 1040, 5]],
+      [['cabeza', 'cuerpo'], ['cuerpo', 'pies'], ['cuerpo', 'copa'], ['cuerpo', 'balon']],
+      [['cabeza:.26,-.03', 650, 400, 290, 'Gafas de escuchar', 'Asienten solas'], ['cuerpo:-.3,.3', 72, 1200, 230, 'Camiseta', 'Con mensaje'], ['balon:0,.42', 580, 1180, 360, 'Balón de fútbol', 'Pieza oculta', { cls: 'sec', lado: 't' }]],
+      'Taller de nuevas masculinidades. <b>Con el partido de anoche de fondo.</b>'),
+    secreto('pablo', [['pies', '0-2', 400, 1335, 1.9], ['falda', '3', 400, 1200, 1.9], ['cuerpo', '4,5,9-16', 400, 1040, 1.9], ['grafica', '28-32', 182, 1240, 1.6, -5], ['cabeza', '17,23-27', 400, 680, 1.9], ['visor', '18-22', 400, 470, 1.9], ['carne', '7,8', 780, 1040, 6]],
+      [['visor', 'cabeza'], ['cabeza', 'cuerpo'], ['cuerpo', 'falda'], ['falda', 'pies'], ['cuerpo', 'carne'], ['falda', 'grafica']],
+      [['visor:.29,0', 660, 400, 280, 'Visor', 'Para no ver nada'], ['grafica:0,-.4', 72, 1060, 205, 'Programa', '', { lado: 'b' }], ['carne:0,.4', 610, 1180, 330, 'Carné sindical', 'Pieza oculta', { cls: 'sec', lado: 't' }]],
+      'Privatiza tus emociones. <b>Paga la cuota del sindicato.</b>'),
+    secreto('luna', [['mat', '0,1', 165, 960, 1.8], ['pies', '2-5', 420, 1310, 1.8], ['cuerpo', '6-10', 420, 1065, 1.9], ['vaso', '13-17', 180, 1215, 2.2], ['cabeza', '29,30,36-41', 420, 760, 1.8], ['sombrero', '31-35', 420, 490, 1.75], ['bolsa', '24-27', 775, 1230, 2.7], ['tarjeta', '21', 775, 960, 5]],
+      [['sombrero', 'cabeza'], ['cabeza', 'cuerpo'], ['cuerpo', 'pies'], ['cuerpo', 'mat'], ['tarjeta', 'bolsa']],
+      [['sombrero:.4,.2', 660, 560, 280, 'Sombrero', 'De pastoreo urbano'], ['vaso:0,.4', 105, 1325, 150, 'Batido', '', { lado: 't' }], ['tarjeta:0,-.4', 625, 770, 315, 'Tarjeta negra', 'Pieza oculta', { cls: 'sec', lado: 'b' }]],
+      'La bolsa dice «Decrecimiento». <b>La tarjeta dice otra cosa.</b>'),
+    secreto('aurelio', [['pies', '0-4', 410, 1315, 1.9], ['cuerpo', '5-7', 410, 1060, 1.9], ['libro', '11', 165, 1060, 2.5], ['pesa', '15-17', 175, 1295, 2.3], ['cabeza', '19,30-40', 400, 710, 1.9], ['laurel', '20-29', 400, 490, 1.9], ['carta', '8', 780, 1030, 6]],
+      [['laurel', 'cabeza'], ['cabeza', 'cuerpo'], ['cuerpo', 'pies'], ['cuerpo', 'libro'], ['cuerpo', 'carta'], ['libro', 'pesa']],
+      [['laurel:.46,.2', 690, 400, 250, 'Laurel', 'Autoconcedido'], ['cabeza:.33,.17', 690, 690, 250, 'Lágrima', '«Es sudor»'], ['carta:0,.4', 590, 1200, 350, 'Carta de amor', '14 páginas. Pieza oculta', { cls: 'sec', lado: 't' }]],
+      'No siente nada. <b>Nada. Catorce páginas de nada.</b>'),
+    cta('¿Qué escondes <em>tú</em>?'),
+  ],
+  tablero: [
+    () => '<div class="eyebrow">Despiece · ' + BOARD.length + ' casillas</div><h1 style="font-size:76px">Hemos desmontado el tablero que <em>independiza Soria</em></h1>' +
+      [['blancas', ['reto', 'start', 'ref', 'end'], 1308], ['color', ['trap'], 981], ['doradas', ['oca'], 654]].map(([k, t, y]) => pz(k, 430, y, iso(tablero(t, 78), 1, 45, 60), { cls: 'iso' })).join('') + eje('blancas', 'color') + eje('color', 'doradas') +
+      lab('b16:.42,0', 670, 715, 270, cuantas('oca') + ' doradas', 'Casillas de Oca', { cls: 'oro', lado: 't' }) +
+      lab('b24:.42,0', 670, 1042, 270, cuantas('trap') + ' de color', 'Trampas de partido', { cls: 'col', lado: 't' }) +
+      lab('b26:.42,0', 670, 1345, 270, cuantas('reto') + ' blancas', 'Retos, más la salida y el final', { lado: 't' }),
+    () => '<div class="eyebrow">Pieza 1 · Casilla dorada</div><h2 style="font-size:76px">De escaño a escaño… si superas la prueba</h2>' + eje('c-base', 'c-num') +
+      capas(5, 330, 1000, 3.3, 195, [['c-base', '<div class="cas"><span class="s" style="top:62px;font-size:17px">Prueba de escaño</span></div>'], ['c-color', '<div class="cas" style="--sc:#D9A93E"></div>'], ['c-num', '<div style="' + marco + 'background:var(--sheet)"></div><div class="cas" style="background:none;border:0"><span class="n" style="font-size:44px">5</span><span class="s" style="font-size:25px">✦ Escaño</span></div>']]) +
+      lab('c-num:r', 660, 520, 280, 'El número', 'Hay un escaño cada cinco') + lab('c-color:r', 660, 730, 280, 'El color', 'Dorado: casilla de Oca', { cls: 'oro' }) + lab('c-base:r', 660, 930, 280, 'La prueba', 'La app la elige al azar') +
+      [5, 10, 15, 20, 25, 30, 35].map((n, i) => pz('e' + n, 130 + i * 118, 1300 - i * 14, iso(cas(n, { solo: 1 }), 1, -30, 56), { cls: 'iso' })).join('') + '<i data-saltos="e5,e10,e15,e20,e25,e30,e35"></i>' +
+      pie('Prueba real: deletrea «Valladolid» <b>de atrás adelante</b> en 15 segundos.'),
+    () => { const n = 33, t = { char: 'luna', s: 'Cata de agua' }, p = by(t.char);
+      return '<div class="eyebrow">Pieza 2 · Casilla de color</div><h2 style="font-size:76px">La trampa lleva la cara de un partido</h2>' + eje('t-base', 't-cara') +
+      capas(n, 340, 1180, 3.3, 178, [['t-base', '<div style="' + marco + 'background:var(--sheet)"></div>'], ['t-color', '<div class="cas" style="--sc:' + p.acc + '"></div>'], ['t-num', '<div style="' + marco + 'background:var(--sheet)"></div><div class="cas" style="background:none;border:0"><span class="n" style="font-size:40px">' + n + '</span><span class="s" style="font-size:24px">' + t.s + '</span></div>']]) +
+      pz('t-cara', 340, 590, '<img src="' + careta(t.char) + '" alt="" style="width:270px;transform:rotate(-5deg)">', { st: 'filter:drop-shadow(0 10px 0 var(--ink))' }) +
+      lab('t-cara:.4,0', 660, 500, 280, 'La careta', 'Actúa quien encabeza ese partido') + lab('t-num:r', 660, 750, 280, 'El nombre', 'Lo que te espera dentro') + lab('t-color:r', 660, 950, 280, 'El color', 'El de ' + p.name, { cls: 'col' }) + lab('t-base:r', 660, 1150, 280, 'El hueco', 'La app lo rellena al empezar') +
+      pie('Hay ' + cuantas('trap') + ' y salen de los partidos que juegan. <b>Cada partida, otro tablero.</b>'); },
+    () => '<div class="eyebrow">Pieza 3 · Casilla blanca</div><h2 style="font-size:76px">Aquí no se libra nadie de la mesa</h2>' +
+      [[4, 260, 500], [17, 750, 720], [26, 260, 940], [34, 750, 1160]].map(([n, x, y]) => pz('r' + n, x, y, iso(cas(n), 2.8), { cls: 'iso', st: '--g:14px' })).join('') +
+      lab('r4:r', 510, 440, 430, '¡Manda huevos!', 'Susurra lo que piensas de alguien. A ver si lo filtran', { lado: 'l' }) +
+      lab('r17:-.33,.08', 72, 665, 420, '¿Por qué no te callas?', 'Mandas callar a alguien', { lado: 'r' }) +
+      lab('r26:r', 510, 880, 430, 'Partygate', 'Todos juran que era una reunión de trabajo', { lado: 'l' }) +
+      lab('r34:-.33,.08', 72, 1105, 420, 'Se comen los perros', 'Tienes 20 segundos para demostrarlo', { lado: 'r' }) +
+      pie('Son ' + cuantas('reto') + ' retos de mesa. <b>Nombramos el momento, no a la persona.</b>'),
+    () => '<div class="eyebrow">Pieza 4 · La ficha</div><h2 style="font-size:76px">La ficha eres tú, pero al revés</h2>' + eje('f-turno', 'f-cara') +
+      pz('f-turno', 330, 1160, iso('<div class="disco" style="width:450px;height:450px;background:var(--red)"></div>', 1, -20, 58), { cls: 'iso', st: '--g:20px' }) +
+      pz('f-aro', 330, 960, iso('<div class="disco" style="background:' + by('animalista').acc + '"></div>', 1, -20, 58), { cls: 'iso', st: '--g:16px' }) +
+      pz('f-fondo', 330, 780, iso('<div class="disco" style="background:' + by('animalista').bg + '"></div>', .92, -20, 58), { cls: 'iso', st: '--g:14px' }) +
+      pz('f-cara', 330, 540, '<img src="' + trozo('animalista', '20-31').src + '" alt="" style="width:360px">', { st: 'filter:drop-shadow(0 10px 0 rgba(22,22,22,.9))' }) +
+      lab('f-cara:.4,0', 640, 470, 300, 'La careta', 'El partido que menos te pega') + lab('f-aro:.4,0', 640, 880, 300, 'El borde', 'El color de tu partido') + lab('f-turno:.4,0', 640, 1100, 300, 'El aro rojo', 'Te toca tirar') +
+      pie('La mesa contesta cinco preguntas sobre ti. <b>La app hace el resto.</b>'),
+    () => '<div class="eyebrow">Pieza 5 · La recta final</div><h2 style="font-size:76px">Ganar las elecciones no basta</h2>' +
+      [[35, 170, 1300], [36, 295, 1180], [37, 420, 1060], [38, 545, 940], [39, 675, 820], [40, 810, 690]].map(([n, x, y]) => pz('g' + n, x, y, iso(cas(n), n > 38 ? 1.85 : 1.5, -30, 56), { st: 'filter:' + 'drop-shadow(0 11px 0 var(--ink)) '.repeat(n - 34) })).reverse().join('') +
+      lab('g40:0,-.4', 420, 420, 440, '40 · Referéndum', 'La mesa vota si Soria se independiza', { cls: 'oro', lado: 'b' }) +
+      lab('g' + REF + ':-.35,.08', 72, 660, 400, REF + ' · Gobierno', 'Parada obligatoria: eliges vicepresidencia', { lado: 'r' }) +
+      lab('g36:r', 540, 1220, 400, '36 · Moción de censura', 'Si la pierdes, 5 atrás', { lado: 'l' }) +
+      pie('Llegas a la ' + REF + ', mandas un rato y luego <b>decide la mesa.</b>'),
+    cta('¿Quién llega a la <em>40</em>?'),
+  ],
+  carta: [
+    () => '<div class="eyebrow">Despiece · Carta trampa</div><h1 style="font-size:88px">Seis piezas para que alguien <em>se salga del papel</em></h1>' + eje('bot', 'cab') +
+      pila(385, [590, 745, 935, 1070, 1215, 1350], .95) +
+      [['cab', 'Cabecera', 490], ['art', 'Careta', 655], ['banda', 'Banda', 840], ['reto', 'Reto', 985], ['letra', 'Letra pequeña', 1115], ['bot', 'Veredicto', 1295]].map(([k, t, y], i) => lab(k + ':r', 685, y, 258, (i + 1) + '. ' + t, '', k === 'letra' ? { cls: 'sec' } : {})).join(''),
+    piezaCarta('art', 2, 'La careta dice quién actúa', 'Ha caído Dani, pero la trampa es de Soria Slow. Le toca a Ana.', 745, 1.15),
+    piezaCarta('banda', 3, 'La banda nombra al Provocador', 'Dani tiene un trabajo: que Ana hable como Ana. Si lo consigue, avanza 1.', 700),
+    piezaCarta('reto', 4, 'El reto es no salirse del papel', 'Reírse vale. Hablar como eres tú, no.', 690),
+    piezaCarta('letra', 5, 'La letra pequeña llega tarde', 'La app no la enseña hasta que el reto ha terminado.', 700),
+    piezaCarta('bot', 6, 'Y al final decide la mesa', 'Un botón si aguantó. Otro si no. La app mueve las fichas.', 710),
+    cta('¿Aguantarías <em>el papel</em>?'),
   ],
 };
 const list = C[c] || C.como;
-document.getElementById('root').innerHTML = '<div class="slide">' + list[Math.min(s, list.length) - 1]() + '</div>';
+document.getElementById('root').innerHTML = '<div class="slide' + (['secretos', 'tablero', 'carta'].includes(c) ? ' plano' : '') + '">' + list[Math.min(s, list.length) - 1]() + '</div>';
 document.title = 'Carrusel ' + c + ' · ' + s + '/' + list.length;
+// Líneas de los despieces: se calculan sobre la posición real de cada pieza, así las etiquetas siempre apuntan a la suya.
+const despiece = () => {
+  const slide = document.querySelector('.slide');
+  slide.style.setProperty('--cera', mascaraCera());
+  const el = id => { const e = document.querySelector('[data-id="' + id + '"]'); if (!e) throw new Error('No existe la pieza ' + id); return e.matches('.cas') ? e : e.firstElementChild; };
+  const caja = id => el(id).getBoundingClientRect();
+  const punto = ref => { const [id, off = '0,0'] = ref.split(':'), [fx, fy] = off.split(',').map(Number), r = caja(id);
+    if (off === 'r') { const q = el(id).querySelector('[data-r]').getBoundingClientRect(); return [q.left, q.top]; } return [r.left + r.width * (.5 + fx), r.top + r.height * (.5 + fy)]; };
+  const P = (x, y) => x.toFixed(1) + ' ' + y.toFixed(1);
+  let ejes = '', guias = '';
+  document.querySelectorAll('[data-eje]').forEach(e => { const [a, b] = e.dataset.eje.split('|').map(punto); ejes += '<path d="M' + P(...a) + ' L' + P(...b) + '" stroke-dasharray="4 18"/>'; });
+  document.querySelectorAll('[data-zoom]').forEach(e => { const [a, b] = e.dataset.zoom.split('|').map(caja);
+    ejes += '<path stroke="#EF4B45" d="M' + P(a.left + 6, a.top + a.height * .6) + ' L' + P(b.left + 12, b.bottom - 12) + ' M' + P(a.right - 6, a.top + a.height * .4) + ' L' + P(b.right - 12, b.bottom - 12) + '" stroke-dasharray="4 18"/>'; });
+  document.querySelectorAll('[data-saltos]').forEach(e => { const p = e.dataset.saltos.split(',').map(punto);
+    p.slice(1).forEach((b, i) => { const a = p[i], x = (a[0] + b[0]) / 2; guias += '<path d="M' + P(a[0] + 8, a[1] - 34) + ' Q' + P(x, a[1] - 120) + ' ' + P(b[0] - 8, b[1] - 40) + ' m-20 -14 l20 14 l6 -24" stroke="#EF4B45"/>'; }); });
+  document.querySelectorAll('.lab').forEach(l => { const r = { x: l.offsetLeft, y: l.offsetTop, w: l.offsetWidth, h: l.offsetHeight }, [x, y] = punto(l.dataset.to);
+    const lado = l.dataset.lado || (x < r.x ? 'l' : x > r.x + r.w ? 'r' : y < r.y ? 't' : 'b');
+    const a = lado === 'l' ? [r.x, r.y + r.h / 2] : lado === 'r' ? [r.x + r.w, r.y + r.h / 2] : lado === 't' ? [Math.min(Math.max(x, r.x + 40), r.x + r.w - 40), r.y] : [Math.min(Math.max(x, r.x + 40), r.x + r.w - 40), r.y + r.h];
+    const d = 'M' + P(...a) + ' Q' + (lado === 'l' || lado === 'r' ? P((a[0] + x) / 2, a[1]) : P(a[0], (a[1] + y) / 2)) + ' ' + P(x, y);
+    guias += '<path d="' + d + '" stroke="#F8F7F2" stroke-width="13"/><path d="' + d + '"/><circle cx="' + x + '" cy="' + y + '" r="11" fill="#EF4B45"/>'; });
+  const svg = (id, h) => '<svg id="' + id + '" viewBox="0 0 1080 1920" fill="none" stroke="#161616" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">' + h + '</svg>';
+  slide.insertAdjacentHTML('afterbegin', svg('ejes', ejes)); slide.insertAdjacentHTML('beforeend', svg('guias', guias));
+};
+if (document.querySelector('.plano .pz')) {
+  await Promise.all([...document.images].map(i => i.decode().catch(() => {})));
+  await Promise.all(['800 34px Archivo', '40px "Permanent Marker"'].map(f => document.fonts.load(f)));
+  await document.fonts.ready; despiece();
+}
 </script>
 </body>
 </html>

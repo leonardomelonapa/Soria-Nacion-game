@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Perfil · Soria Nación</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Permanent+Marker&family=Rubik+Scribble&display=swap">
+<!--
+  Piezas del perfil de TikTok. Exportar: bash marketing/perfil/exportar.sh
+    ?p=foto            1080 × 1080, se recorta en círculo
+    ?p=banner          1500 × 500 (3:1), se exporta al doble
+    ?p=mosaico&s=1..3  tres portadas de 1080 × 1920 que forman un cartel en la cuadrícula (la cuadrícula enseña el centro)
+-->
+<style>
+  :root{--paper:#E3E3DC;--sheet:#F8F7F2;--ink:#161616;--ink2:#4A4A44;--pur:#B98AD6;--purl:#DCC6EC;--logo:"Rubik Scribble","Permanent Marker",cursive;--mark:"Permanent Marker",cursive;--frame:"Archivo",Arial,sans-serif}
+  html,body{margin:0;overflow:hidden}
+  .p{position:relative;overflow:hidden;color:var(--ink);font-family:var(--frame);background:var(--paper) radial-gradient(rgba(22,22,22,.05) 1px,transparent 1.4px) 0 0/7px 7px}
+  .p img{position:absolute}
+  .logo{position:absolute;font-family:var(--logo);line-height:.84;text-transform:uppercase;-webkit-text-stroke:.034em var(--ink)}
+  .lema{position:absolute;font-weight:900;text-transform:uppercase;letter-spacing:-.02em;line-height:.95}
+  .lema em{font-style:normal;background:linear-gradient(transparent 56%,var(--purl) 56%,var(--purl) 94%,transparent 94%)}
+  .foto{width:1080px;height:1080px;background:var(--pur)}
+  .foto svg{position:absolute;inset:0}
+  .banner{width:1500px;height:500px}
+  .mos{width:3240px;height:1920px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+import { careta, urna } from '/marketing/marca.js';
+const Q = new URLSearchParams(location.search), p = Q.get('p') || 'foto', s = +(Q.get('s') || 1);
+const img = (src, x, y, w, r = 0) => `<img src="${src}" alt="" style="left:${x}px;top:${y}px;width:${w}px;transform:rotate(${r}deg)">`;
+const fila = (ids, x, y, w, step) => ids.map((id, i) => img(careta(id), x + i * step, y + (i % 2 ? 14 : 0), w, i % 2 ? 4 : -4)).join('');
+// Orden alterno para que ningún lado quede agrupado.
+const A = ['leo', 'ivan', 'elisa', 'patch', 'edu', 'marcos'], B = ['pablo', 'animalista', 'fermin', 'luna', 'aurelio'];
+const rays = Array.from({ length: 16 }, (_, i) => `<path d="M540 540 L${540 + 900 * Math.cos(i * Math.PI / 8)} ${540 + 900 * Math.sin(i * Math.PI / 8)} L${540 + 900 * Math.cos((i + .5) * Math.PI / 8)} ${540 + 900 * Math.sin((i + .5) * Math.PI / 8)} Z"/>`).join('');
+const P = {
+  foto: () => `<div class="p foto"><svg viewBox="0 0 1080 1080" fill="#C79FE0">${rays}</svg>${img(urna(), 110, 85, 860, -3)}</div>`,
+  banner: () => `<div class="p banner"><div class="logo" style="left:56px;top:62px;font-size:150px">Soria<br>Nación</div>
+    <div class="lema" style="left:60px;top:344px;font-size:34px">Tus amigos eligen tu partido.<br><em>El que menos te pega.</em></div>
+    ${fila(A, 722, 56, 160, 115)}${fila(B, 772, 246, 160, 120)}</div>`,
+  mosaico: () => `<div class="p mos" style="margin-left:${-(s - 1) * 1080}px">
+    ${fila([...A, ...B.slice(0, 5)], 85, 360, 310, 276)}
+    <div class="logo" style="left:0;width:3240px;top:830px;font-size:415px;text-align:center;white-space:nowrap;letter-spacing:-.01em">Soria Nación</div>
+    <div class="lema" style="left:0;width:3240px;top:1300px;font-size:98px;text-align:center;white-space:nowrap">Tus amigos eligen tu partido. <em>El que menos te pega.</em></div></div>`,
+};
+document.getElementById('root').innerHTML = P[p]();
+</script>
+</body>
+</html>
