@@ -196,7 +196,10 @@ import { BOARD } from '/js/data/board.js';
 import { SITE } from '/js/site-config.js';
 import { DESPIECES, personaje, tablero, activar } from '/js/despiece.js';
 
-const head = c => '<svg viewBox="118 0 232 206" style="background:' + c.bg + '" role="img" aria-label="' + c.name + '">' + c.svg + '</svg>';
+// Encuadre de cada cabeza en su círculo: [centro x, centro y, lado], medido con getBBox sobre la cabeza (con sombrero, orejas o halo, sin cuerpo).
+const ENCUADRE = { ivan: [231, 106, 248], edu: [232, 102, 252], animalista: [232, 110, 256], luna: [232, 106, 316] };
+const encuadre = id => { const [x, y, l] = ENCUADRE[id] || [232, 113, 244]; return [x - l / 2, y - l / 2, l, l].join(' '); };
+const head = c => '<svg viewBox="' + encuadre(c.id) + '" style="background:' + c.bg + '" role="img" aria-label="' + c.name + '">' + c.svg + '</svg>';
 document.getElementById('parties').innerHTML = CHARACTERS.map(c =>
   '<div class="party">' + head(c) + '<b style="color:' + c.acc + '">' + c.name + '</b><i>' + c.slogan.join(' ') + '</i></div>').join('');
 document.getElementById('stack').innerHTML = ['leo', 'animalista', 'elisa', 'pablo', 'patch', 'luna']
