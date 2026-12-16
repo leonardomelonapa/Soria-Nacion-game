@@ -352,7 +352,7 @@ function updateBoard(){
 function titleH(){
   return '<div class="title"><div class="meta"><span>Un juego de mesa para la tele</span><span>Soria Nación</span><span>2035</span></div>'+
   '<div class="tgrid"><div class="tl"><div class="top">'+RMARK+'<h1 class="logo">Soria<br><span>Nación</span></h1></div>'+
-  '<div class="eyebrow">Política, traiciones, chupitos y crisis de identidad</div>'+
+  '<p class="lema">Ahora sí que empieza <span class="hl">la fiesta de la democracia</span></p>'+
   '<div class="concept"><p><b>Concepto:</b> tus amigos te ponen al frente del partido que es justo lo contrario de ti. Y tú no puedes salirte del papel.</p><p><b>Perfecto para:</b> de 2 a 10 jugadores, un móvil o una tele y un vaso de penalti.</p></div>'+
   '<div class="menu">'+(S.hasSave?'<button class="btn gold big" data-primary data-act="resume">Continuar partida</button>':'')+
   '<button class="btn '+(S.hasSave?'':'gold ')+'big"'+(S.hasSave?'':' data-primary')+' data-act="setup">Nueva partida'+IC_NEXT+'</button>'+

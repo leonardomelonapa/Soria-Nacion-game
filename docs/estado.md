@@ -40,3 +40,4 @@ Beta privada navideña: 50 personas (unas 10–12 mesas) por invitación manual 
 - 2026-12-16 · Tres carruseles de despiece (`secretos`, `tablero`, `carta`), 21 PNG y textos en `marketing/plan-tiktok.md`. Sin publicar en redes.
 - 2026-12-16 · El carné de Soria.ai pasa a decir «Carné sindical», sin siglas, en el juego y en `secretos-4`.
 - 2026-12-16 · Dominio sorianacion.com conectado (www redirige con `wrangler.www.jsonc`); enlaces de invitación, test y TikTok actualizados. La dirección antigua sigue activa.
+- 2026-12-16 · Lema nuevo («Ahora sí que empieza la fiesta de la democracia») en landing, portada del juego, banner y mosaico. Despieces interactivos de tres partidos y del tablero en la landing (`public/js/despiece.js`); tablero debajo de la invitación. Publicado.

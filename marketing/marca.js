@@ -1,5 +1,6 @@
 // Piezas de marca compartidas por los carruseles y el perfil de redes.
 import { CHARACTERS } from '/js/data/characters.js';
+import { elementos, indices } from '/js/despiece.js';
 
 export const by = id => CHARACTERS.find(x => x.id === id);
 const uri = svg => 'data:image/svg+xml,' + encodeURIComponent(svg);
@@ -19,20 +20,10 @@ export const urna = () => uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="
 
 /* ---------- Despieces ---------- */
 
-/** Los elementos de primer nivel del dibujo de un partido, en su orden de pintado. */
-const elementos = id => { let d = 0, cur = ''; const out = [];
-  for (const t of by(id).svg.match(/<[^>]+>|[^<]+/g)) {
-    if (t.startsWith('</')) { d--; cur += t; if (!d) { out.push(cur); cur = ''; } }
-    else if (t.startsWith('<')) { cur += t; if (!t.endsWith('/>')) d++; else if (!d) { out.push(cur); cur = ''; } }
-    else if (d) cur += t;
-  }
-  return out; };
-
 /** Recorta piezas de un personaje por número de elemento. 'a-b' es un rango. Devuelve { src, w, h } en unidades del dibujo. */
 export const trozo = (id, spec) => {
-  const els = elementos(id);
-  const idx = String(spec).split(',').flatMap(p => { const [a, b = a] = p.split('-').map(Number); return Array.from({ length: b - a + 1 }, (_, i) => a + i); });
-  const inner = idx.map(i => { if (!els[i]) throw new Error(id + ': no existe el elemento ' + i); return els[i]; }).join('');
+  const els = elementos(by(id).svg);
+  const inner = indices(spec).map(i => { if (!els[i]) throw new Error(id + ': no existe el elemento ' + i); return els[i]; }).join('');
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   s.setAttribute('viewBox', '0 0 460 330'); s.style.cssText = 'position:absolute;left:0;top:0;width:460px;height:330px;visibility:hidden';
   s.innerHTML = '<g>' + inner + '</g>'; document.body.append(s);

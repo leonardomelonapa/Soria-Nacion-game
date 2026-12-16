@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Soria Nación · El juego de beber de la política española</title>
-<meta name="description" content="Tus amigos eligen tu partido: el que menos te pega. El juego de beber tipo Oca de la política española. Beta privada.">
+<meta name="description" content="Ahora sí que empieza la fiesta de la democracia. El juego de beber tipo Oca en el que la mesa te pone al frente del partido que menos te pega. Beta privada.">
 <meta property="og:title" content="Soria Nación">
-<meta property="og:description" content="Tus amigos eligen tu partido. Spoiler: el que menos te pega.">
+<meta property="og:description" content="Ahora sí que empieza la fiesta de la democracia">
 <link rel="canonical" href="https://sorianacion.com/">
 <meta name="theme-color" content="#E3E3DC">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,10 +20,9 @@
   body{margin:0;background:var(--paper);color:var(--ink);font:500 17px/1.5 var(--frame);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
   .wrap{max-width:1080px;margin:0 auto;padding-inline:max(16px,4vw)}
   a{color:inherit}
-  .top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:16px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:13px}
-  .pill{border:2.5px solid var(--ink);border-radius:999px;padding:.25em .8em;background:var(--sheet)}
+  .pill{display:inline-block;margin-bottom:18px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:13px;border:2.5px solid var(--ink);border-radius:999px;padding:.25em .8em;background:var(--sheet)}
   h1,h2{font-family:var(--frame);font-weight:900;letter-spacing:-.02em;line-height:.95;margin:0}
-  .logo{font-family:var(--scrib);font-size:clamp(56px,12vw,128px);line-height:.85;text-transform:uppercase;margin:12px 0 18px}
+  .logo{font-family:var(--scrib);font-size:clamp(56px,12vw,128px);line-height:.85;text-transform:uppercase;margin:24px 0 10px}
   .logo span{display:block}
   .hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center;padding-block:12px 40px}
   .hero h2{font-size:clamp(28px,5vw,52px);text-transform:uppercase}
@@ -37,7 +36,7 @@
   .stack{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
   .stack svg{width:100%;aspect-ratio:1;border:3px solid var(--ink);border-radius:50%;box-shadow:3px 4px 0 var(--ink)}
   section{padding-block:36px}
-  section h2{font-size:clamp(30px,5vw,48px);text-transform:uppercase;margin-bottom:18px}
+  section h2{font-size:clamp(30px,5vw,48px);text-transform:uppercase;margin-bottom:18px;text-wrap:balance}
   .parties{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
   .party{background:var(--sheet);border:3px solid var(--ink);border-radius:14px 10px 16px 9px;box-shadow:3px 4px 0 var(--ink);padding:10px;text-align:center}
   .party:nth-child(even){transform:rotate(.6deg)} .party:nth-child(odd){transform:rotate(-.5deg)}
@@ -59,18 +58,49 @@
   .msg{font-weight:800;margin:0}.msg.err{color:#B3201F}.msg.ok{font-family:var(--mark);font-weight:400;font-size:24px}
   .beta{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center}
   footer{border-top:3px solid var(--ink);margin-top:24px;padding-block:22px 40px;font-size:14px;color:var(--ink2);display:flex;flex-wrap:wrap;gap:8px 20px}
+  /* Despieces: las piezas se mueven entre --m (montado) y --d (desmontado) con la clase .suelto */
+  .despieces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+  .desp{display:flex;flex-direction:column;width:100%;margin:0;padding:12px 12px 16px;border:3px solid var(--ink);border-radius:16px 12px 18px 10px;box-shadow:5px 6px 0 var(--ink);color:var(--ink);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;
+    background:var(--sheet) linear-gradient(rgba(22,22,22,.06) 1.5px,transparent 1.5px);background-image:linear-gradient(rgba(22,22,22,.06) 1.5px,transparent 1.5px),linear-gradient(90deg,rgba(22,22,22,.06) 1.5px,transparent 1.5px);background-size:26px 26px}
+  .desp:focus-visible{outline:4px dashed var(--ink);outline-offset:4px}
+  .desp svg{display:block;width:100%;height:auto;overflow:visible}
+  .desp .nom{font-family:var(--mark);font-size:28px;line-height:1.05;margin-top:8px}
+  .desp .rem{line-height:1.35;margin-top:6px}
+  .desp .rem b{font-weight:900;background:linear-gradient(transparent 58%,var(--purl) 58%,var(--purl) 94%,transparent 94%)}
+  .desp .pista{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2);margin-top:auto;padding-top:12px}
+  .pieza{transform:var(--m);transition:transform .9s cubic-bezier(.3,1.25,.45,1)}
+  .suelto .pieza{transform:var(--d)}
+  .ejes,.nota{opacity:0;transition:opacity .2s}
+  .suelto .ejes,.suelto .nota{opacity:1;transition:opacity .35s .6s}
+  .ejes{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:2 9}
+  .nota path{fill:none;stroke-linecap:round;stroke-width:2.8}.nota path:not([stroke]){stroke:var(--ink)}.nota path[stroke]{stroke-width:7}
+  .nota circle{fill:var(--red);stroke:var(--ink);stroke-width:2.5}
+  .nota rect{fill:var(--sheet);stroke:var(--ink);stroke-width:2.8}
+  .nota text{font:800 22px var(--frame);text-anchor:middle;fill:var(--ink)}
+  .nota text.sub{font-size:16px;font-weight:700}
+  .nota.roja rect{fill:var(--red)}.nota.roja text{font-size:25px}
+  .tablero .pieza path{stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}
+  .tablero .pieza .plano{fill:none;stroke:rgba(22,22,22,.4);stroke-dasharray:5 6}
+  .tablero .pieza text{font:15px var(--mark);text-anchor:middle;fill:var(--ink)}
+  .masinv{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:26px}.masinv p{margin:0;font-weight:700}
+  .juego{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
+  @media (max-width:860px){
+    .juego{grid-template-columns:1fr}.juego .desp{max-width:460px;margin-inline:auto}
+    .despieces{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:calc(-1 * max(16px,4vw));padding:4px max(16px,4vw) 12px;scroll-padding-inline:max(16px,4vw)}
+    .despieces::-webkit-scrollbar{display:none}
+    .despieces .desp{flex:0 0 min(84%,340px);scroll-snap-align:start}}
   @media (max-width:720px){.hero{grid-template-columns:1fr}.stack{max-width:360px}}
-  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.desp *{transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><span>Soria Nación</span><span class="pill" id="plazas">Beta privada</span></div>
 
   <div class="hero">
     <div>
       <h1 class="logo"><span>Soria</span><span>Nación</span></h1>
-      <h2>Tus amigos eligen tu partido. <em>Spoiler: el que menos te pega.</em></h2>
+      <span class="pill" id="plazas">Beta privada</span>
+      <h2>Ahora sí que empieza <em>la fiesta de la democracia</em></h2>
       <p>El juego de beber tipo Oca de la política española. La mesa responde cinco preguntas sobre ti y te pone al frente del partido que es justo lo contrario. Toda la partida hablas como su cabeza de lista. Reírse vale. Salirse del papel, no.</p>
       <div class="ctas">
         <a class="btn gold" href="#invitacion">Pedir invitación</a>
@@ -80,6 +110,14 @@
     <div class="stack" id="stack" aria-hidden="true"></div>
   </div>
 </div>
+
+<section>
+  <div class="wrap">
+    <h2>Los hemos desmontado. Todos esconden algo.</h2>
+    <div class="despieces" id="despieces"></div>
+    <div class="masinv"><a class="btn gold" href="#invitacion">Pedir invitación</a><p>¿Y tú? ¿Qué partido te tocaría encabezar?</p></div>
+  </div>
+</section>
 
 <section>
   <div class="wrap">
@@ -126,9 +164,10 @@
 </section>
 
 <section>
-  <div class="wrap beta">
-    <div><h2>¿Ya tienes invitación?</h2><p>Abre el enlace del correo o escribe tu código.</p></div>
-    <a class="btn gold" href="/jugar/">Ir al juego</a>
+  <div class="wrap juego">
+    <button type="button" class="desp" id="tablero"></button>
+    <div class="beta"><div><h2>¿Ya tienes invitación?</h2><p>Abre el enlace del correo o escribe tu código.</p></div>
+    <a class="btn gold" href="/jugar/">Ir al juego</a></div>
   </div>
 </section>
 
@@ -144,12 +183,17 @@
 <script type="module">
 import { CHARACTERS } from '/js/data/characters.js';
 import { SITE } from '/js/site-config.js';
+import { DESPIECES, personaje, tablero, activar } from '/js/despiece.js';
 
 const head = c => '<svg viewBox="118 0 232 206" style="background:' + c.bg + '" role="img" aria-label="' + c.name + '">' + c.svg + '</svg>';
 document.getElementById('parties').innerHTML = CHARACTERS.map(c =>
   '<div class="party">' + head(c) + '<b style="color:' + c.acc + '">' + c.name + '</b><i>' + c.slogan.join(' ') + '</i></div>').join('');
 document.getElementById('stack').innerHTML = ['leo', 'animalista', 'elisa', 'pablo', 'patch', 'luna']
   .map(id => head(CHARACTERS.find(c => c.id === id))).join('');
+document.getElementById('despieces').innerHTML = DESPIECES.map(d => { const c = CHARACTERS.find(x => x.id === d.id);
+  return '<button type="button" class="desp">' + personaje(d) + '<span class="nom" style="color:' + c.acc + '">' + c.name + '</span><span class="rem">' + d.remate + '</span><span class="pista"></span></button>'; }).join('');
+document.getElementById('tablero').innerHTML = tablero() + '<span class="nom">El tablero, por dentro</span><span class="pista"></span>';
+activar(document.querySelectorAll('.desp'));
 document.getElementById('plazas').textContent = 'Beta privada · ' + SITE.plazasBeta + ' plazas';
 const tk = document.getElementById('tiktok'); tk.href = SITE.tiktokUrl; tk.textContent = 'Síguenos en TikTok (' + SITE.tiktok + ')';
 document.getElementById('contact').innerHTML = 'Contacto: <a href="mailto:' + SITE.contacto + '">' + SITE.contacto + '</a>';

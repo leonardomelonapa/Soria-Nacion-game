@@ -37,12 +37,12 @@ const rays = Array.from({ length: 16 }, (_, i) => `<path d="M540 540 L${540 + 90
 const P = {
   foto: () => `<div class="p foto"><svg viewBox="0 0 1080 1080" fill="#C79FE0">${rays}</svg>${img(urna(), 110, 85, 860, -3)}</div>`,
   banner: () => `<div class="p banner"><div class="logo" style="left:56px;top:62px;font-size:150px">Soria<br>Nación</div>
-    <div class="lema" style="left:60px;top:344px;font-size:34px">Tus amigos eligen tu partido.<br><em>El que menos te pega.</em></div>
+    <div class="lema" style="left:60px;top:344px;font-size:34px">Ahora sí que empieza<br><em>la fiesta de la democracia</em></div>
     ${fila(A, 722, 56, 160, 115)}${fila(B, 772, 246, 160, 120)}</div>`,
   mosaico: () => `<div class="p mos" style="margin-left:${-(s - 1) * 1080}px">
     ${fila([...A, ...B.slice(0, 5)], 85, 360, 310, 276)}
     <div class="logo" style="left:0;width:3240px;top:830px;font-size:415px;text-align:center;white-space:nowrap;letter-spacing:-.01em">Soria Nación</div>
-    <div class="lema" style="left:0;width:3240px;top:1300px;font-size:98px;text-align:center;white-space:nowrap">Tus amigos eligen tu partido. <em>El que menos te pega.</em></div></div>`,
+    <div class="lema" style="left:0;width:3240px;top:1300px;font-size:98px;text-align:center;white-space:nowrap">Ahora sí que empieza <em>la fiesta de la democracia</em></div></div>`,
 };
 document.getElementById('root').innerHTML = P[p]();
 </script>
