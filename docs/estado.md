@@ -4,14 +4,14 @@ Documento compartido por los agentes (`.claude/agents/`). Cada agente lo lee al 
 
 ## Fase actual
 
-Beta privada navideña: 50 personas (unas 10–12 mesas) por invitación manual vía TikTok, más lista de espera para la apertura. Objetivo: medir si gusta, si se repite y si se pagaría (ver «Decisiones»).
+Beta privada navideña: 50 personas (unas 10–12 mesas) por invitación manual (se pide en la web o por TikTok y se envía por correo), más lista de espera para la apertura. Objetivo: medir si gusta, si se repite y si se pagaría (ver «Decisiones»).
 
 ## Decisiones tomadas
 
-- Juego: Oca de 40 casillas; toda casilla que mueve exige prueba; se castiga salirse del papel, no la risa; Provocador en las trampas.
+- Juego: Oca de 40 casillas; toda casilla que mueve exige prueba; se castiga salirse del papel, no la risa (salvo tres trampas marcadas); Provocador en las trampas; gobierno en la 39 y Referéndum final en la 40.
 - Personajes: 11 partidos sin género («cabeza de lista de…»), caretas neutras. La mesa asigna el partido opuesto con 5 preguntas.
 - Plataforma: web primero (Cloudflare Worker + D1), tiendas solo si hay tracción. Sin cuentas: invitación por código, juego desbloqueado en el móvil.
-- Monetización prevista (no construida): primera partida gratis y pago único de 5,99 € para seguir (3,99 € para la lista de espera). En la beta se medirá la intención de pago con un botón en «Revancha» sin cobrar.
+- Monetización prevista (no construida): primera partida gratis y pago único de 5,99 € para seguir (3,99 € para la lista de espera). En la beta se mide la intención de pago en la encuesta del final.
 - Marketing: orgánico (TikTok no admite anuncios políticos). Carruseles de marca y orgánicos, clips de partidas y vídeo de presentación.
 - Marca: sistema de diseño «Soria Nación» en claude.ai (https://claude.ai/artifact/76xv32ZbamnqfYWG1YNLQb).
 
@@ -20,8 +20,9 @@ Beta privada navideña: 50 personas (unas 10–12 mesas) por invitación manual 
 - [x] Datos reales en `public/js/site-config.js`: cuenta de TikTok, correo de contacto y responsable.
 - [x] Base de datos D1 (datos en la UE) creada y web publicada en https://soria-nacion.leo2231999.workers.dev.
 - [ ] Mezclar la PR #1 en `main` cuando esté revisada.
-- [ ] Botón de intención de pago en «Revancha» (producto + plataforma).
-- [ ] Dominio propio (opcional para la beta).
+- [x] Intención de pago: se pregunta en la encuesta del final (sustituye al botón en «Revancha»).
+- [x] Encuesta y petición de invitación por correo publicadas (migración 0002 aplicada).
+- [ ] Dominio propio (opcional para la beta; necesario para enviar las invitaciones automáticamente en vez de desde Gmail).
 - [ ] Revisión legal de la política de privacidad antes de abrir al público.
 - [ ] Vídeo de presentación (lo graba el fundador; guion en `marketing/plan-tiktok.md`).
 - [ ] Grabar partidas reales para clips.
@@ -31,3 +32,7 @@ Beta privada navideña: 50 personas (unas 10–12 mesas) por invitación manual 
 - 2026-12-13 · V2 del juego, cuestionario, partidos sin género, beta con invitaciones y lista de espera, identidad visual, carruseles y revisión de layouts (PR #1).
 - 2026-12-14 · Datos reales de TikTok, contacto y responsable en `site-config.js` (landing, privacidad y juego los leen de ahí).
 - 2026-12-14 · Web publicada en https://soria-nacion.leo2231999.workers.dev con D1 remota en la UE; enlaces de invitación corregidos en `scripts/admin.js`. Probadas en real la lista de espera, las invitaciones y los eventos (datos de prueba borrados).
+- 2026-12-14 · Encuesta al terminar la partida, petición de invitación con correo, invitaciones por Gmail (`solicitudes`, `invitar`, `encuestas`) y privacidad actualizada. Las revanchas ya cuentan como partida nueva en `npm run beta`. Foto de perfil, banner, mosaico y cinco carruseles más. Probado en local.
+- 2026-12-16 · Repaso de casillas con los textos del fundador: 17 casillas, 29 trampas y las pruebas de escaño. Mecánicas nuevas (repartir, contar, letra pequeña, efectos por rondas), final en dos pasos (39 y 40) y fuera el calabozo y la sobremesa como pozo. Simulado con 4 jugadores: 7,0 rondas (antes 7,4) y 24 tragos por persona (antes 9). Carruseles actualizados. Sin publicar.
+- 2026-12-16 · Decisiones del fundador: textos de trampas tal como los escribió, sin tope de tragos por persona, tres trampas castigan la risa y la 21 se llama «La Sobremesa». Simulado: 7,1 rondas y unos 28 tragos por persona (4 jugadores). Sin publicar.
+- 2026-12-16 · Flujo de invitación repasado: el correo lleva enlace al mini test (`/encuesta/?code=…`, funciona en cualquier móvil) y `npm run invitaciones` enseña quién ha jugado y a quién le falta el test. Publicado en la web junto con las casillas nuevas, la encuesta y la petición por correo.

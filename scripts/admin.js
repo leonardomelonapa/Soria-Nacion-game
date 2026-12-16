@@ -1,8 +1,12 @@
 // Administración de la beta desde la terminal (usa Wrangler y la base de datos D1).
 //
-//   npm run invitar -- @usuario            crea una invitación y te da el mensaje listo para pegar en TikTok
-//   npm run invitar -- @usuario --usos 8   invitación válida para 8 móviles (por defecto 5)
-//   npm run invitaciones                   lista las invitaciones y cuántas veces se han usado
+//   npm run solicitudes                    quién ha pedido invitación en la web y aún no la tiene
+//   npm run invitar -- ana@correo.com      crea la invitación y abre Gmail con el correo ya escrito (tú pulsas Enviar)
+//   npm run invitar -- @usuario            lo mismo, con un mensaje para pegar en TikTok
+//       --usos 8                           válida para 8 móviles (por defecto 5)
+//       --no-abrir                         no abre Gmail, solo muestra el correo
+//   npm run encuestas                      respuestas de la encuesta del final de la partida
+//   npm run invitaciones                   quién ha entrado, quién ha jugado y quién ha respondido al test
 //   npm run revocar -- SORIA-XXXX          anula una invitación
 //   npm run lista-espera                   cuenta los apuntados y exporta un CSV en exports/
 //   npm run beta                           resumen de partidas de la beta
@@ -11,6 +15,10 @@
 import { spawnSync } from 'node:child_process';
 import { randomInt } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { SITE } from '../public/js/site-config.js';
 
 const DB = 'soria-nacion';
 // Dirección pública del juego. Cámbiala si usas un dominio propio.
@@ -35,26 +43,88 @@ function sql(query) {
 }
 const clean = s => String(s || '').replace(/[^\w@.\-]/g, '').slice(0, 40);
 const ALPHA = 'ACDEFGHJKMNPQRTUVWXY34679'; // sin 0/O, 1/I/L, 2/Z, 5/S ni 8/B: no se confunden al teclearlos
+const MAIL = /^[\w.+-]+@[\w-]+(\.[\w-]+)+$/;
+const FIN = { si: 'sí', quiza: 'quizá', menos: 'si costara menos', no: 'no', nunca: 'nunca', principio: 'al principio', mitad: 'a mitad', final: 'al final' };
+const count = (rows, key) => rows.reduce((o, r) => { const k = FIN[r[key]] || 'sin responder'; o[k] = (o[k] || 0) + 1; return o; }, {});
+
+/** Muestra el correo de invitación y abre Gmail con el borrador relleno. No envía nada. */
+function mailInvite(email, code, uses) {
+  const subject = 'Tu invitación a Soria Nación 🗳️';
+  const body = `¡Hola!
+
+Ya tienes invitación a la beta privada de Soria Nación, el juego en el que tu mesa te pone al frente del partido que menos te pega.
+
+Entra aquí: ${site}/jugar/?code=${code}
+Tu código: ${code} (sirve para ${uses} móviles de tu mesa)
+
+Reúne a tu gente (de 2 a 10, unos 45 minutos) y jugad con un solo móvil.
+
+¿Ya habéis jugado? Contadnos qué tal en este mini test de un minuto (la app también os lo enseña al acabar):
+${site}/encuesta/?code=${code}
+
+Solo para mayores de 18. Bebed con cabeza.
+
+${SITE.responsable}
+Soria Nación · TikTok ${SITE.tiktok}
+
+Te escribo porque pediste invitación. Si quieres que borre tus datos, responde a este correo. Privacidad: ${site}/privacidad`;
+  const url = 'https://mail.google.com/mail/?' + Object.entries({ authuser: SITE.contacto, view: 'cm', fs: '1', to: email, su: subject, body })
+    .map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
+  console.log(`\nPara: ${email}\nAsunto: ${subject}\n\n${body}\n`);
+  if (args.includes('--no-abrir')) return;
+  // Windows corta los enlaces de más de ~2.000 caracteres: se abre una página local que salta a Gmail.
+  const jump = join(tmpdir(), 'soria-invitacion.html');
+  writeFileSync(jump, `<!DOCTYPE html><meta charset="utf-8"><title>Abriendo Gmail…</title><script>location.replace(${JSON.stringify(url)})</script>`);
+  const page = pathToFileURL(jump).href;
+  const open = { win32: ['rundll32', ['url.dll,FileProtocolHandler', page]], darwin: ['open', [page]] }[process.platform] || ['xdg-open', [page]];
+  const r = spawnSync(open[0], open[1]);
+  console.log(r.error ? `No he podido abrir el navegador. Abre este enlace:\n${url}` : 'Se ha abierto Gmail con el correo escrito. Revísalo y pulsa Enviar.');
+}
 const newCode = () => 'SORIA-' + Array.from({ length: 4 }, () => ALPHA[randomInt(ALPHA.length)]).join('');
 
 switch (cmd) {
+  case 'solicitudes': {
+    const rows = sql("SELECT email, tiktok, size, created_at FROM waitlist w WHERE COALESCE(source, '') <> 'encuesta' AND NOT EXISTS (SELECT 1 FROM invites i WHERE i.email = w.email COLLATE NOCASE) ORDER BY created_at");
+    console.table(rows.map(r => ({ correo: r.email, tiktok: r.tiktok ? '@' + r.tiktok : '', grupo: r.size ?? '', fecha: r.created_at })));
+    console.log(rows.length ? `${rows.length} sin invitar. Para invitar: npm run invitar -- correo` : 'Nadie pendiente de invitación.');
+    break;
+  }
+  case 'encuestas': {
+    const rows = sql('SELECT f.*, i.label FROM feedback f LEFT JOIN invites i ON i.code = f.code ORDER BY f.created_at');
+    if (!rows.length) { console.log('Aún no hay respuestas.'); break; }
+    console.log(`${rows.length} respuestas. Nota media: ${(rows.reduce((n, r) => n + r.rating, 0) / rows.length).toFixed(1)} de 5`);
+    console.log('¿Volverían a jugar?', count(rows, 'again'));
+    console.log('¿Pagarían 5,99 €?', count(rows, 'pay'));
+    console.log('¿Cuándo se hizo pesado?', count(rows, 'slow'));
+    rows.forEach(r => console.log(`\n${r.created_at} · ${r.label || r.code} · ${r.rating}/5\n  Más risas: ${r.laugh || '-'}\n  No se entendió: ${r.confusing || '-'}`));
+    break;
+  }
   case 'invitar': {
-    const label = clean(positional[0]);
-    if (!label) { console.log('Uso: npm run invitar -- @usuario [--usos 5]'); process.exit(1); }
+    const who = String(positional[0] || '').trim().toLowerCase();
+    const email = /.@/.test(who) ? who : null;
+    if (email && !MAIL.test(email)) { console.log(`«${who}» no parece un correo válido.`); process.exit(1); }
+    if (email) {
+      const prev = sql(`SELECT code, max_uses FROM invites WHERE email = '${email}' AND revoked = 0 LIMIT 1`)[0];
+      if (prev) { console.log(`${email} ya tenía la invitación ${prev.code}: te la vuelvo a preparar.`); mailInvite(email, prev.code, prev.max_uses); break; }
+    }
+    const asked = email && sql(`SELECT tiktok FROM waitlist WHERE email = '${email}'`)[0];
+    const label = email ? (asked && asked.tiktok ? '@' + clean(asked.tiktok) : email) : clean(positional[0]);
+    if (!label) { console.log('Uso: npm run invitar -- correo@ejemplo.com [--usos 5]   (o @usuario de TikTok)'); process.exit(1); }
     const uses = Math.max(1, Math.min(20, Number(opt('--usos')) || 5));
     const code = newCode();
-    sql(`INSERT INTO invites (code, label, max_uses) VALUES ('${code}', '${label}', ${uses})`);
+    sql(`INSERT INTO invites (code, label, max_uses, email) VALUES ('${code}', '${label}', ${uses}, ${email ? `'${email}'` : 'NULL'})`);
     const link = `${site}/jugar/?code=${code}`;
     console.log(`\nInvitación creada para ${label}: ${code} (vale para ${uses} móviles)\n`);
+    if (email) { mailInvite(email, code, uses); break; }
     console.log('Mensaje para pegar:\n');
-    console.log(`¡Tienes invitación a la beta de Soria Nación! 🗳️🍻\nEntra aquí: ${link}\nTu código: ${code} (sirve para ${uses} móviles de tu mesa).\nSolo +18. Bebed con cabeza y contadnos qué tal.\n`);
+    console.log(`¡Tienes invitación a la beta de Soria Nación! 🗳️🍻\nEntra aquí: ${link}\nTu código: ${code} (sirve para ${uses} móviles de tu mesa).\nSolo +18. Bebed con cabeza.\nDespués de jugar, contadnos qué tal en un minuto: ${site}/encuesta/?code=${code}\n`);
     break;
   }
   case 'invitaciones': {
-    const rows = sql('SELECT code, label, uses, max_uses, revoked, created_at, last_used_at FROM invites ORDER BY created_at');
+    const rows = sql("SELECT i.*, (SELECT count(*) FROM events e WHERE e.code = i.code AND e.t = 'end') AS games, (SELECT count(*) FROM feedback f WHERE f.code = i.code) AS answers FROM invites i ORDER BY created_at");
     const used = rows.filter(r => r.uses > 0).length;
-    console.table(rows.map(r => ({ código: r.code, para: r.label, usos: `${r.uses}/${r.max_uses}`, estado: r.revoked ? 'anulada' : r.uses ? 'usada' : 'sin usar', último_uso: r.last_used_at || '' })));
-    console.log(`${rows.length} invitaciones, ${used} ya usadas.`);
+    console.table(rows.map(r => ({ código: r.code, para: r.label, usos: `${r.uses}/${r.max_uses}`, estado: r.revoked ? 'anulada' : r.uses ? 'ha entrado' : 'sin abrir', partidas: r.games, test: r.answers ? 'sí' : r.games ? 'FALTA' : '', último_uso: r.last_used_at || '' })));
+    console.log(`${rows.length} invitaciones, ${used} ya usadas. «FALTA» = han jugado y no han hecho el test: recuérdaselo respondiendo a su correo.`);
     break;
   }
   case 'revocar': {
@@ -65,10 +135,10 @@ switch (cmd) {
     break;
   }
   case 'lista-espera': {
-    const rows = sql('SELECT email, size, source, created_at FROM waitlist ORDER BY created_at');
+    const rows = sql('SELECT email, size, source, tiktok, news, created_at FROM waitlist ORDER BY created_at');
     mkdirSync('exports', { recursive: true });
     const file = `exports/lista-espera-${new Date().toISOString().slice(0, 10)}.csv`;
-    const csv = ['email,grupo,origen,fecha', ...rows.map(r => [r.email, r.size ?? '', r.source ?? '', r.created_at].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n');
+    const csv = ['email,grupo,origen,tiktok,novedades,fecha', ...rows.map(r => [r.email, r.size ?? '', r.source ?? '', r.tiktok ?? '', r.news ? 'sí' : 'no', r.created_at].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n');
     writeFileSync(file, csv + '\n');
     const bySource = {}; rows.forEach(r => { bySource[r.source || 'desconocido'] = (bySource[r.source || 'desconocido'] || 0) + 1; });
     console.log(`${rows.length} personas en la lista de espera. Por origen:`, bySource);
@@ -87,5 +157,5 @@ switch (cmd) {
     break;
   }
   default:
-    console.log('Comandos: invitar, invitaciones, revocar, lista-espera, beta. Mira la cabecera de scripts/admin.js.');
+    console.log('Comandos: solicitudes, invitar, invitaciones, encuestas, revocar, lista-espera, beta. Mira la cabecera de scripts/admin.js.');
 }

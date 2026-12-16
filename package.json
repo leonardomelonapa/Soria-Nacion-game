@@ -10,6 +10,8 @@
     "deploy": "wrangler d1 migrations apply soria-nacion --remote && wrangler deploy",
     "test": "node --test test/*.test.js",
     "invitar": "node scripts/admin.js invitar",
+    "solicitudes": "node scripts/admin.js solicitudes",
+    "encuestas": "node scripts/admin.js encuestas",
     "invitaciones": "node scripts/admin.js invitaciones",
     "revocar": "node scripts/admin.js revocar",
     "lista-espera": "node scripts/admin.js lista-espera",

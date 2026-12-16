@@ -1,7 +1,8 @@
 // Worker de Soria Nación: sirve la web estática (public/) y una API mínima en /api/*.
-//   POST /api/waitlist  { email, consent, adult, size?, source?, web? }  -> lista de espera
+//   POST /api/waitlist  { email, consent, adult, size?, tiktok?, news?, source?, web? }  -> pide invitación / lista de espera
 //   POST /api/invite    { code }                                      -> valida una invitación de la beta
-//   POST /api/event     { t, code?, data? }                           -> evento anónimo de juego
+//   POST /api/event     { t, code?, data? }                           -> evento de juego, sin nombres
+//   POST /api/feedback  { code, rating, again, pay, laugh?, slow?, confusing? }  -> encuesta del final
 // Los datos viven en D1 (binding DB). Ver migrations/.
 
 const json = (body, status = 200) =>
@@ -10,6 +11,10 @@ const json = (body, status = 200) =>
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const CODE = /^[A-Z0-9-]{4,24}$/;
 const EVENT_TYPES = new Set(['start', 'end']);
+const SLOW = new Set(['nunca', 'principio', 'mitad', 'final']);
+const AGAIN = new Set(['si', 'quiza', 'no']);
+const PAY = new Set(['si', 'menos', 'no']);
+const text = (v, max) => (typeof v === 'string' && v.trim().slice(0, max)) || null;
 
 async function readJson(request) {
   const len = Number(request.headers.get('content-length') || 0);
@@ -26,7 +31,13 @@ async function waitlist(request, env) {
   if (b.consent !== true || b.adult !== true) return json({ ok: false, error: 'Necesitamos tu consentimiento y que confirmes que tienes 18 años o más' }, 400);
   const size = Number.isInteger(b.size) && b.size > 0 && b.size <= 30 ? b.size : null;
   const source = typeof b.source === 'string' ? b.source.slice(0, 40) : null;
-  await env.DB.prepare('INSERT OR IGNORE INTO waitlist (email, size, source) VALUES (?, ?, ?)').bind(email, size, source).run();
+  const tiktok = typeof b.tiktok === 'string' ? b.tiktok.replace(/[^\w.]/g, '').slice(0, 30) || null : null;
+  const news = b.news === true ? 1 : 0;
+  await env.DB.prepare(
+    `INSERT INTO waitlist (email, size, source, tiktok, news) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT (email) DO UPDATE SET size = COALESCE(excluded.size, size), tiktok = COALESCE(excluded.tiktok, tiktok), news = MAX(news, excluded.news),
+       source = CASE WHEN source = 'encuesta' THEN excluded.source ELSE source END`
+  ).bind(email, size, source, tiktok, news).run();
   return json({ ok: true }); // misma respuesta si ya estaba apuntado: no revelamos qué correos existen
 }
 
@@ -52,6 +63,22 @@ async function event(request, env) {
   return json({ ok: true });
 }
 
+async function feedback(request, env) {
+  const b = await readJson(request);
+  if (!b) return json({ ok: false, error: 'Petición no válida' }, 400);
+  const code = typeof b.code === 'string' ? b.code.trim().toUpperCase() : '';
+  if (!Number.isInteger(b.rating) || b.rating < 1 || b.rating > 5 || !AGAIN.has(b.again) || !PAY.has(b.pay)) {
+    return json({ ok: false, error: 'Falta alguna respuesta' }, 400);
+  }
+  // Solo opinan mesas con invitación: así la encuesta no se llena de basura.
+  const row = CODE.test(code) && await env.DB.prepare(
+    `INSERT INTO feedback (code, rating, laugh, slow, confusing, again, pay)
+     SELECT code, ?, ?, ?, ?, ?, ? FROM invites WHERE code = ? RETURNING id`
+  ).bind(b.rating, text(b.laugh, 300), SLOW.has(b.slow) ? b.slow : null, text(b.confusing, 300), b.again, b.pay, code).first();
+  if (!row) return json({ ok: false, error: 'No encontramos vuestra invitación. Abre el test desde el enlace del correo o desde el móvil con el que habéis jugado' }, 403);
+  return json({ ok: true });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -61,6 +88,7 @@ export default {
         if (url.pathname === '/api/waitlist') return await waitlist(request, env);
         if (url.pathname === '/api/invite') return await invite(request, env);
         if (url.pathname === '/api/event') return await event(request, env);
+        if (url.pathname === '/api/feedback') return await feedback(request, env);
       } catch (err) {
         console.error(err);
         return json({ ok: false, error: 'Algo ha fallado. Inténtalo de nuevo.' }, 500);

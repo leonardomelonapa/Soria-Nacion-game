@@ -11,7 +11,7 @@
   Prueba de humo: juega partidas completas pulsando botones al azar dentro de la app real.
   Uso (con `npm start` en marcha):
     chrome --headless --dump-dom --virtual-time-budget=600000 "http://localhost:8080/test/e2e/autoplay.html?players=4&games=3"
-  Parámetros: players (2-10), games, until=assign|board|card|trap|oca|end (para pararse en una pantalla y hacer captura).
+  Parámetros: players (2-10), games, until=assign|board|card|trap|oca|deal|end (para pararse en una pantalla y hacer captura).
 -->
 <iframe id="f" src="/jugar/?dev=1"></iframe>
 <pre id="report"></pre>
@@ -103,13 +103,15 @@ function step() {
         return click($('[data-act="iskip"]'));
       }
       case 'sc-present': return click($('[data-act="pskip"]'));
-      case 'overview': turns++; if (turns > 600) return finish('partida demasiado larga'); return click($('[data-act="tozoom"]'));
+      case 'overview': turns++; { const c = all('[data-act="caught"]'); if (c.length && Math.random() < 0.3) click(c[0]); } if (turns > 600) return finish('partida demasiado larga'); return click($('[data-act="tozoom"]'));
       case 'zoom': return click($('[data-act="roll"]'));
       case 'sc-card': {
         const after = $('[data-act="after"]'); if (after) return click(after);
         const bs = all('.sc-card [data-act="btn"]'); if (bs.length) return click(pick(bs));
-        const jail = $('[data-act="jailroll"]'); if (jail) return click(Math.random() < 0.5 ? jail : $('[data-act="jaildrink"]'));
-        const pk = all('[data-act="picked"]'); if (pk.length) return click(pick(pk));
+        const pk = all('[data-act="picked"], [data-act="counted"]'); if (pk.length) return click(pick(pk));
+        if ($('[data-act="dealt"]')) { if (UNTIL === 'deal') return finish('parada');
+          const go = all('[data-act="dealt"]'); if (go.length) return click(go[0]);
+          const ds = all('[data-act="deal"]'); if (ds.length) return click(pick(ds)); }
         return;
       }
       case 'win': {

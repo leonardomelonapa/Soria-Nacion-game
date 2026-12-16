@@ -1,6 +1,6 @@
 // Motor de reglas de Soria Nación. Sin DOM: todo opera sobre un objeto `state`
 // { players:[], cur:0, notes:[], traps:{} } y se puede testear con `node --test`.
-import { SIZE, REF, JAIL, POZO, TRAP_SQUARES } from './data/board.js';
+import { SIZE, REF, TRAP_SQUARES } from './data/board.js';
 
 export const clampPos = n => Math.max(1, Math.min(REF, n));
 export const plural = (n, s, p) => n + ' ' + (n === 1 ? s : p);
@@ -13,7 +13,7 @@ export function shuffle(a, rand = Math.random) {
 
 /** list: [{name, char}] en orden de turno. */
 export function createPlayers(list) {
-  return list.map((x, i) => ({ id: 'p' + i, char: x.char, name: x.name, pos: 1, jail: false, pozo: false, skip: 0, tragos: 0, fraudes: 0 }));
+  return list.map((x, i) => ({ id: 'p' + i, char: x.char, name: x.name, pos: 1, gov: false, skip: 0, tragos: 0, fraudes: 0 }));
 }
 
 /**
@@ -80,15 +80,29 @@ export function targets(st, who, self, picked) {
 
 const nameList = (st, tg) => (tg.length === st.players.length && tg.length > 2 ? 'Todos' : tg.map(p => p.name).join(', '));
 
-/** Tras cualquier movimiento, la cárcel y el pozo solo cuentan si sigues en su casilla. */
+/** Si te echan de la casilla del gobierno, lo pierdes: tendrás que formarlo otra vez. */
 export function normalize(st) {
-  st.players.forEach(p => { if (p.pos !== JAIL) p.jail = false; if (p.pos !== POZO) p.pozo = false; });
+  st.players.forEach(p => { if (p.pos < REF) p.gov = false; });
+}
+
+/** Quién va en cabeza y quién va en último lugar (siempre dos personas distintas). */
+export function firstLast(st) {
+  const s = st.players.slice().sort((a, b) => b.pos - a.pos);
+  return { first: s[0], last: s[s.length - 1] };
+}
+
+/** Efectos de un botón `count` con k aciertos o fallos. Devuelve { e, deal }. */
+export function countEffects(c, k) {
+  const n = (c.drink || 0) * k + (c.miss || 0) * (c.max - k);
+  return { e: n ? [{ drink: n }] : [], deal: (c.deal || 0) * k };
 }
 
 /**
  * Aplica una lista de efectos. Efectos:
  * mv (avanza/retrocede), to (salta sin activar la casilla destino), go (salta y activa),
- * skip, jail, pozo, drink (+lbl), fraud, again, win, swap, note.
+ * skip, gov (ha formado gobierno), drink (+lbl), fraud, again, win (1, o 'no' si la mesa tumba la independencia), swap,
+ * note (efecto activo hasta el próximo turno de su dueño; `rounds` = rondas, `mins` = minutos,
+ * `caught` = { l, e }: botón para cuando le pillan; admite {self}, {picked}, {first} y {last}).
  * Devuelve ctx = { lines, again, win, resolve, from }.
  */
 export function applyEffects(st, effs, picked) {
@@ -107,24 +121,27 @@ export function applyEffects(st, effs, picked) {
     if (e.to) tg.forEach(p => { p.pos = clampPos(e.to); ctx.lines.push(p.name + ' pasa a la casilla ' + p.pos); });
     if (e.go) tg.forEach(p => { p.pos = clampPos(e.go); ctx.resolve = p; ctx.lines.push(p.name + ' salta a la casilla ' + p.pos); });
     if (e.skip) { tg.forEach(p => { p.skip += e.skip; }); ctx.lines.push(who + ' pierde ' + (e.skip === 1 ? 'el próximo turno' : plural(e.skip, 'turno', 'turnos'))); }
-    if (e.jail) { tg.forEach(p => { p.pos = JAIL; p.jail = true; }); ctx.lines.push(who + ' va directo al CALABOZO'); }
-    if (e.pozo) {
-      st.players.forEach(q => { if (q.pozo && !tg.includes(q)) { q.pozo = false; ctx.lines.push(q.name + ' queda libre: le han relevado en la sobremesa'); } });
-      tg.forEach(p => { p.pos = POZO; p.pozo = true; });
-      ctx.lines.push(who + ' se queda de sobremesa hasta que alguien le releve');
-    }
+    if (e.gov) { tg.forEach(p => { p.gov = true; }); ctx.lines.push(who + ' forma gobierno' + (picked ? ' con ' + picked.name + ' en la vicepresidencia' : '')); }
     if (e.drink) { tg.forEach(p => { p.tragos += e.drink; }); ctx.lines.push(who + (many ? ' beben ' : ' bebe ') + (e.lbl ? e.lbl + ' (' + plural(e.drink, 'trago', 'tragos') + ')' : plural(e.drink, 'trago', 'tragos'))); }
     if (e.fraud) { tg.forEach(p => { p.fraudes += 1; }); ctx.lines.push('Fuera del papel: ' + who); }
     if (e.again) { ctx.again = true; ctx.lines.push(self.name + ' vuelve a tirar'); }
-    if (e.win) { self.pos = SIZE; ctx.win = self; ctx.lines.push(self.name + ' gana el Referéndum. ¡Soria es libre!'); }
+    if (e.win) {
+      self.pos = SIZE; ctx.win = self; st.libre = e.win !== 'no';
+      ctx.lines.push(st.libre ? self.name + ' gana el Referéndum. ¡Soria es libre!' : 'La mesa tumba la independencia. ' + self.name + ' gana las elecciones, pero os debe una ronda de chupitos');
+    }
     if (e.swap) {
       const ahead = st.players.filter(p => p !== self && p.pos > self.pos).sort((a, b) => a.pos - b.pos)[0];
       if (ahead) { const t = self.pos; self.pos = ahead.pos; ahead.pos = t; ctx.lines.push(self.name + ' intercambia su ficha con ' + ahead.name); }
       else ctx.lines.push('No hay nadie por delante: ' + self.name + ' se queda donde está');
     }
     if (e.note) {
-      const txt = e.note.replace('{self}', self.name).replace('{picked}', picked ? picked.name : '?');
-      st.notes = [{ txt, owner: self.id }]; // solo un efecto activo a la vez
+      const owner = tg[0]; const ref = { self: owner, picked, ...firstLast(st) };
+      const note = { txt: e.note.replace(/\{(\w+)\}/g, (_, k) => (ref[k] ? ref[k].name : '?')), owner: owner.id };
+      const txt = note.txt;
+      if (e.rounds) note.rounds = e.rounds;
+      if (e.mins) note.until = Date.now() + e.mins * 60000;
+      if (e.caught) note.caught = { l: e.caught.l, e: e.caught.e.filter(x => ref[x.who || 'self']).map(x => ({ ...x, who: 'p:' + ref[x.who || 'self'].id })) };
+      st.notes = [note]; // solo un efecto activo a la vez
       ctx.lines.push('Efecto activo: ' + txt);
     }
   }
@@ -132,23 +149,26 @@ export function applyEffects(st, effs, picked) {
   return ctx;
 }
 
-/** Pasos reales hasta el tope del Referéndum (no se puede pasar de REF). */
+/** Pasos reales hasta el tope: hay que parar en REF a formar gobierno. */
 export const stepsAllowed = (pos, steps) => Math.max(0, Math.min(steps, REF - pos));
 
 /**
  * Pasa al siguiente jugador que pueda tirar. Los que pierden turno consumen uno;
- * los que están en el pozo se saltan. Devuelve los avisos generados.
+ * los efectos activos caducan. Devuelve los avisos generados.
  */
 export function nextTurn(st) {
   const msgs = []; const n = st.players.length;
   for (let guard = 0; guard < n * 4; guard++) {
     st.cur = (st.cur + 1) % n; const p = current(st);
     if (p.skip > 0) { p.skip--; msgs.push(p.name + ' pierde su turno'); continue; }
-    if (p.pozo && st.players.some(q => !q.pozo)) { msgs.push(p.name + ' sigue de sobremesa'); continue; }
     break;
   }
   const me = current(st);
-  st.notes = st.notes.filter(x => x.owner !== me.id);
+  st.notes = st.notes.filter(x => {
+    if (x.until) return Date.now() < x.until;
+    if (x.owner !== me.id) return true;
+    x.rounds = (x.rounds || 1) - 1; return x.rounds > 0;
+  });
   return msgs;
 }
 

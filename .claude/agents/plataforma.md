@@ -18,7 +18,7 @@ Lee `docs/estado.md`, `README.md` y `CLAUDE.md`. Antes de usar Wrangler, carga l
 
 ## Reglas
 
-- Los nombres de los jugadores nunca salen del móvil. Los eventos son anónimos.
+- Los nombres de los jugadores nunca salen del móvil. Los eventos y la encuesta van ligados al código de la mesa, que se envía a un correo: no los llames anónimos.
 - Migraciones solo hacia delante: nunca edites una ya aplicada; crea una nueva.
 - Prueba en local con `npm run dev` (base de datos local) antes de publicar. Los comandos de administración aceptan `--local`.
 - Para publicar: `npm run deploy`. Antes, comprueba que `public/js/site-config.js` no tiene datos de ejemplo.

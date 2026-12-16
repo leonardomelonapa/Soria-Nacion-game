@@ -51,7 +51,7 @@
   .card{background:var(--sheet);border:3px solid var(--ink);border-radius:16px 12px 18px 10px;box-shadow:5px 6px 0 var(--ink);padding:clamp(18px,4vw,32px);max-width:640px}
   form{display:grid;gap:14px}
   label.f{font-weight:800;font-size:14px;text-transform:uppercase;letter-spacing:.05em}
-  input[type=email],select{width:100%;min-height:52px;padding:.3em .8em;font:600 18px var(--frame);color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:10px}
+  input[type=email],input#tt,select{width:100%;min-height:52px;padding:.3em .8em;font:600 18px var(--frame);color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:10px}
   .chk{display:flex;gap:10px;align-items:flex-start;font-size:15px}
   .chk input{flex:none;width:24px;height:24px;margin-top:2px;accent-color:var(--ink)}
   .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
@@ -72,8 +72,8 @@
       <h2>Tus amigos eligen tu partido. <em>Spoiler: el que menos te pega.</em></h2>
       <p>El juego de beber tipo Oca de la política española. La mesa responde cinco preguntas sobre ti y te pone al frente del partido que es justo lo contrario. Toda la partida hablas como su cabeza de lista. Reírse vale. Salirse del papel, no.</p>
       <div class="ctas">
-        <a class="btn gold" href="#lista">Apúntame a la lista de espera</a>
-        <a class="btn" id="tiktok" href="#" target="_blank" rel="noopener">Pedir invitación en TikTok</a>
+        <a class="btn gold" href="#invitacion">Pedir invitación</a>
+        <a class="btn" id="tiktok" href="#" target="_blank" rel="noopener">TikTok</a>
       </div>
     </div>
     <div class="stack" id="stack" aria-hidden="true"></div>
@@ -98,32 +98,35 @@
   </div>
 </section>
 
-<section id="lista">
+<section id="invitacion">
   <div class="wrap">
     <div class="card">
-      <h2>Lista de espera</h2>
-      <p id="lista-txt">La beta es privada. Déjanos tu correo y te avisamos en cuanto abramos Soria Nación para todo el mundo.</p>
+      <h2>Pide tu invitación</h2>
+      <p id="lista-txt">La beta es privada y hay pocas plazas. Déjanos tu correo y te mandamos ahí la invitación. Si ya no quedan, te avisamos cuando abramos para todo el mundo.</p>
       <form id="wf" novalidate>
         <label class="f" for="email">Tu correo</label>
         <input type="email" id="email" name="email" autocomplete="email" required placeholder="tu@correo.com">
+        <label class="f" for="tt">Tu usuario de TikTok (opcional)</label>
+        <input type="text" id="tt" name="tiktok" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="31" placeholder="@usuario">
         <label class="f" for="size">¿Cuántos soléis ser en las quedadas?</label>
         <select id="size" name="size">
           <option value="">Prefiero no decirlo</option><option value="3">2–3</option><option value="5">4–5</option><option value="8">6–8</option><option value="10">9 o más</option>
         </select>
-        <label class="chk"><input type="checkbox" id="consent" required> <span>Acepto la <a href="/privacidad">política de privacidad</a> y que me escribáis para avisarme del lanzamiento.</span></label>
+        <label class="chk"><input type="checkbox" id="consent" required> <span>Acepto la <a href="/privacidad">política de privacidad</a> y que me escribáis para mandarme la invitación y avisarme del lanzamiento.</span></label>
+        <label class="chk"><input type="checkbox" id="news"> <span>Quiero recibir también novedades del juego (opcional).</span></label>
         <label class="chk"><input type="checkbox" id="adult" required> <span>Tengo 18 años o más.</span></label>
         <div class="hp" aria-hidden="true"><label>No rellenes esto <input type="text" id="web" tabindex="-1" autocomplete="off"></label></div>
         <p class="msg err" id="err" role="alert" hidden></p>
-        <button class="btn gold" type="submit" id="send">Apuntarme</button>
+        <button class="btn gold" type="submit" id="send">Pedir invitación</button>
       </form>
-      <p class="msg ok" id="ok" hidden>¡Dentro! Te avisaremos en cuanto Soria vote.</p>
+      <p class="msg ok" id="ok" hidden>¡Solicitud registrada! Te escribiremos al correo. Mira también en spam.</p>
     </div>
   </div>
 </section>
 
 <section>
   <div class="wrap beta">
-    <div><h2>¿Ya tienes invitación?</h2><p>Abre el enlace que te hemos mandado o escribe tu código.</p></div>
+    <div><h2>¿Ya tienes invitación?</h2><p>Abre el enlace del correo o escribe tu código.</p></div>
     <a class="btn gold" href="/jugar/">Ir al juego</a>
   </div>
 </section>
@@ -147,8 +150,11 @@ document.getElementById('parties').innerHTML = CHARACTERS.map(c =>
 document.getElementById('stack').innerHTML = ['leo', 'animalista', 'elisa', 'pablo', 'patch', 'luna']
   .map(id => head(CHARACTERS.find(c => c.id === id))).join('');
 document.getElementById('plazas').textContent = 'Beta privada · ' + SITE.plazasBeta + ' plazas';
-const tk = document.getElementById('tiktok'); tk.href = SITE.tiktokUrl; tk.textContent = 'Pedir invitación en TikTok (' + SITE.tiktok + ')';
+const tk = document.getElementById('tiktok'); tk.href = SITE.tiktokUrl; tk.textContent = 'Síguenos en TikTok (' + SITE.tiktok + ')';
 document.getElementById('contact').innerHTML = 'Contacto: <a href="mailto:' + SITE.contacto + '">' + SITE.contacto + '</a>';
+
+// Los partidos se pintan después de que el navegador salte al ancla: se recoloca (p. ej. /#invitacion).
+if (location.hash === '#invitacion') document.getElementById('invitacion').scrollIntoView({ behavior: 'instant' });
 
 const $ = id => document.getElementById(id);
 const source = new URLSearchParams(location.search).get('utm_source') || (document.referrer.includes('tiktok') ? 'tiktok' : 'web');
@@ -164,12 +170,12 @@ $('wf').addEventListener('submit', async e => {
   try {
     const size = $('size').value ? Number($('size').value) : undefined;
     const r = await fetch('/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ email, size, source, consent: true, adult: true, web: $('web').value }) });
+      body: JSON.stringify({ email, size, source, tiktok: $('tt').value.trim() || undefined, news: $('news').checked, consent: true, adult: true, web: $('web').value }) });
     const j = await r.json().catch(() => ({}));
     if (r.ok && j.ok) { $('wf').hidden = true; $('lista-txt').hidden = true; $('ok').hidden = false; return; }
-    fail(j.error || 'No hemos podido apuntarte. Inténtalo otra vez.');
+    fail(j.error || 'No hemos podido registrar tu solicitud. Inténtalo otra vez.');
   } catch { fail('Sin conexión. Inténtalo de nuevo en un momento.'); }
-  $('send').disabled = false; $('send').textContent = 'Apuntarme';
+  $('send').disabled = false; $('send').textContent = 'Pedir invitación';
 });
 </script>
 </body>

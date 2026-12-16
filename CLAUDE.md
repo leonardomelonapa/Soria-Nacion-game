@@ -1,15 +1,16 @@
 # Soria Nación: notas para Claude
 
-Juego web estático (HTML + módulos ES, sin build ni dependencias) servido por un Worker de Cloudflare (`wrangler.jsonc`): `public/` se publica tal cual y `worker/index.js` atiende `/api/*` (lista de espera, invitaciones, eventos anónimos) con D1. Beta privada por invitación: ver README.
+Juego web estático (HTML + módulos ES, sin build ni dependencias) servido por un Worker de Cloudflare (`wrangler.jsonc`): `public/` se publica tal cual y `worker/index.js` atiende `/api/*` (peticiones de invitación, códigos, eventos de partida sin nombres, encuesta final) con D1. Beta privada por invitación: ver README.
 
 ## Reglas de diseño (no romperlas sin hablarlo)
 - **Presupuesto de reglas:** 1 regla de oro (reírse vale, salirse del papel no) + 3 tipos de casilla (Oca dorada, trampa de color, reto blanco). Nada que la mesa tenga que recordar.
-- Toda casilla se resuelve **en el mismo turno**. Máximo **un** efecto persistente a la vez (`note`).
-- **Toda casilla que te lleva a otra casilla exige una prueba** (botones «superada / no superada»). Hacia delante: si no la superas, te quedas. Hacia atrás: la prueba sirve para librarte. Solo se resuelven solas con `auto` las casillas sin salto (reflexión, sobremesa, calabozo). Hay un test que lo vigila.
-- Las trampas castigan **salirse del papel**, nunca la risa. Siempre nombran al **Provocador**. Hay un test que lo vigila.
+- Toda casilla se resuelve **en el mismo turno**. Máximo **un** efecto persistente a la vez (`note`): puede durar varias rondas (`rounds`) o minutos (`mins`), y la app lo recuerda con un botón para cuando pillan a alguien (`caught`). Si una carta reparte o multiplica tragos, usa `deal`/`count` para que la app los apunte (sin tope por persona, decisión del fundador).
+- **Toda casilla que te lleva a otra casilla exige una prueba** (botones «superada / no superada»). Hacia delante: si no la superas, te quedas. Hacia atrás: la prueba sirve para librarte. Solo pueden resolverse solas con `auto` las casillas sin salto (ahora no hay ninguna). Hay un test que lo vigila.
+- Las trampas castigan **salirse del papel**, nunca la risa, salvo las marcadas con `risa: 1` (máximo 3, decisión del fundador). Hay un test que lo vigila. La app nombra siempre al **Provocador**; el texto puede hablar también de «el de tu derecha» o «alguien de prensa».
 - **Sin género:** los personajes son **partidos** («Ana, cabeza de lista de Soria Primero») y los dibujos son caretas sin rasgos de género (ni labios pintados, ni melenas, ni pendientes, ni barba). Los textos se dirigen a quien juega sin adjetivos con género («con asco», no «asqueado»).
 - Momentos políticos: se nombra el momento, no a la persona. Nada de tragedias, acusaciones sexuales, terrorismo ni burlas a la vida privada. Equilibrio entre partidos.
-- Duración objetivo: 30–45 min con 4 jugadores (~7–8 rondas). Antes de cambiar saltos o tiradas extra, simula: los escaños con salto libre dejaban la partida en 5 rondas; con prueba (~50 % de éxito) quedan unas 7,4.
+- **Final:** en la 39 se para siempre y se forma gobierno; en el turno siguiente, Referéndum final en la 40. La partida acaba tanto si la mesa vota sí como si vota no.
+- Duración objetivo: 30–45 min con 4 jugadores (~7–8 rondas). Antes de cambiar saltos o tiradas extra, simula: los escaños con salto libre dejaban la partida en 5 rondas; con prueba (~50 % de éxito) quedan unas 7 (simulado el 16-12-2026).
 
 ## Equipo de agentes
 - `.claude/agents/`: **coordinador** (revisa y prioriza), **producto** (juego, UX/UI), **plataforma** (Worker, D1, invitaciones, landing, despliegue) y **marketing** (redes, carruseles, go-to-market).

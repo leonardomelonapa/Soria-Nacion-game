@@ -1,7 +1,7 @@
 // Interfaz de Soria Nación: pantallas, cámara del tablero y acciones.
 // Las reglas viven en engine.js y el contenido en js/data/.
 import { CHARACTERS as CH } from './data/characters.js';
-import { BOARD, SIZE, REF, JAIL, POZO } from './data/board.js';
+import { BOARD, SIZE, REF } from './data/board.js';
 import { TRAPS, TRAP_POOL_SIZES } from './data/traps.js';
 import { INTRO } from './data/intro.js';
 import { QUESTIONS, PROFILES } from './data/quiz.js';
@@ -109,9 +109,9 @@ function toast(msg){
 /* ====================================================== estado */
 const SAVE='soria-nacion-v3';
 let S = {screen:'title',scene:'overview',slide:0,players:[],cur:0,notes:[],traps:{},log:[],modal:null,over:null,lock:false,
-         card:null,result:null,pick:null,dice:null,moveMsg:'',turnKey:0,introReturn:false,
+         card:null,result:null,flow:null,dice:null,moveMsg:'',turnKey:0,introReturn:false,
          setup:{names:['','','',''],order:true,assign:null},hasSave:false};
-function save(){ try{ localStorage.setItem(SAVE, JSON.stringify({players:S.players,cur:S.cur,notes:S.notes,traps:S.traps,log:S.log.slice(0,12),over:S.over})); }catch(e){} }
+function save(){ try{ localStorage.setItem(SAVE, JSON.stringify({players:S.players,cur:S.cur,notes:S.notes,traps:S.traps,log:S.log.slice(0,12),over:S.over,libre:S.libre,startedAt:S.startedAt})); }catch(e){} }
 function load(){ try{ const j=JSON.parse(localStorage.getItem(SAVE)||'null'); if(j&&j.players&&j.players.length>1&&!j.over){ S.hasSave=true; return j; } }catch(e){} S.hasSave=false; return null; }
 function wipe(){ try{ localStorage.removeItem(SAVE); }catch(e){} S.hasSave=false; }
 const cur = () => S.players[S.cur];
@@ -123,32 +123,48 @@ function sqInfo(n){
   const sq=BOARD[n-1];
   if(sq.k==='trap'){
     const tr=S.traps[n]; if(!tr) return {n:n,k:'trap',s:'Trampa',t:'Casilla trampa',x:'',acc:'#D63A34'};
-    const d=TRAPS[tr.char][tr.idx]; return {n:n,k:'trap',s:d.s,t:d.t,x:d.x,pen:d.pen,char:tr.char,acc:byId[tr.char].acc};
+    const d=TRAPS[tr.char][tr.idx]; return {n:n,k:'trap',s:d.s,t:d.t,x:d.x,x2:d.x2,pen:d.pen,b:d.b,char:tr.char,acc:byId[tr.char].acc};
   }
-  return Object.assign({},sq,{acc: sq.k==='oca' ? (sq.cls==='jail'?'#3a3a3a':OCA_ACC) : ({start:'#2F7A45',end:'#8A6D00',ref:'#B3201F'}[sq.k]||'#D63A34')});
+  return Object.assign({},sq,{acc: sq.k==='oca' ? OCA_ACC : ({start:'#2F7A45',end:'#8A6D00',ref:'#B3201F'}[sq.k]||'#D63A34')});
 }
 
 /* ====================================================== motor de efectos (ver engine.js) */
 const applyEffects = (effs, picked) => E.applyEffects(S, effs, picked);
-const newCtx = () => ({lines:[],resolve:null,again:false,win:null,from:cur().pos});
 function showResult(ctx, extra){
   extra=extra||{};
   ctx.lines.forEach(l=>S.log.unshift(l)); S.log=S.log.slice(0,12);
   S.result={lines:ctx.lines.length?ctx.lines:['Sin consecuencias. De momento.'],ctx:ctx,dice:extra.dice||null,pre:extra.pre||null,sq:extra.sq||null};
   S.scene='result'; S.lock=false; save(); render();
 }
-function runButton(b, picked){
-  const effs=(b.e||[]).slice();
-  if(b.pick && picked) b.pick.forEach(pe=>effs.push(Object.assign({},pe,{who:'picked'})));
-  const ctx=applyEffects(effs,picked);
-  showResult(ctx,{pre:b.t2||null,sq:S.card?S.card.sq:null});
+/** Lanza un botón de la carta: pregunta lo que haga falta (contar, elegir, repartir) y aplica todo junto al final. */
+function runButton(b){ S.flow={b:b,effs:(b.e||[]).slice(),picked:null,deal:b.deal||null,todo:['count','pick','deal'].filter(k=>b[k]),got:{}}; flowNext(); }
+function flowNext(){
+  const f=S.flow; const step=f.todo.shift();
+  if(step==='deal'&&!f.deal.n){ flowNext(); return; }
+  if(step){ S.scene=step; render(); return; }
+  const ctx=applyEffects(f.effs,f.picked);
+  showResult(ctx,{pre:f.b.t2||null,sq:S.card?S.card.sq:null});
 }
+function flowCount(k){
+  const f=S.flow; const r=E.countEffects(f.b.count,k);
+  r.e.forEach(x=>f.effs.push(Object.assign({who:f.b.who||'self'},x)));
+  if(r.deal){ f.deal={n:r.deal,min:1}; f.todo.push('deal'); }
+  flowNext();
+}
+function flowPick(p){ const f=S.flow; f.picked=p; f.b.pick.forEach(x=>f.effs.push(Object.assign({},x,{who:'picked'}))); flowNext(); }
+const dealLeft = () => S.flow.deal.n-Object.values(S.flow.got).reduce((a,b)=>a+b,0);
+const dealReady = () => dealLeft()===0 && Object.values(S.flow.got).filter(Boolean).length>=S.flow.deal.min;
+function dealAdd(id,d){
+  const g=S.flow.got; const v=(g[id]||0)+d;
+  if(v<0||(d>0&&dealLeft()<=0)) return; g[id]=v; render();
+}
+function dealDone(){ const f=S.flow; if(!dealReady()) return; S.players.forEach(p=>{ if(f.got[p.id]) f.effs.push({drink:f.got[p.id],who:'p:'+p.id}); }); flowNext(); }
 function afterResult(){
   const ctx=S.result.ctx; const self=cur();
   if(ctx.win){ S.over=ctx.win.id; track('end',{players:S.players.length,mins:Math.round((Date.now()-(S.startedAt||Date.now()))/60000),winner:ctx.win.char}); save(); render(); return; }
   if(ctx.resolve){ const p=ctx.resolve; panTo(p.name+' salta a la casilla '+p.pos, ()=>openSquare(p), 1700); return; }
   const then = ctx.again ? ()=>{ S.scene='zoom'; S.lock=false; save(); render(); } : nextTurn;
-  if(self.pos!==ctx.from){ panTo(self.jail ? self.name+' entra en el calabozo' : self.name+' queda en la casilla '+self.pos, then, 1700); return; }
+  if(self.pos!==ctx.from){ panTo(self.name+' queda en la casilla '+self.pos, then, 1700); return; }
   then();
 }
 function panTo(msg, then, wait){
@@ -181,7 +197,10 @@ function startDice(n, title, then){
 function rollTurn(){
   if(S.lock||S.modal||S.over||S.scene!=='zoom') return;
   const p=cur();
-  if(p.jail){ S.scene='jail'; render(); return; }
+  if(p.pos>=REF){ // sin dado: primero se forma gobierno y al turno siguiente, Referéndum final
+    if(p.gov||p.pos===SIZE){ p.pos=SIZE; panTo(p.name+' se juega el Referéndum final', ()=>openSquare(p), 1900); } else openSquare(p);
+    return;
+  }
   startDice(1, 'Tira '+p.name, vals=>{
     S.log.unshift(p.name+' saca un '+vals[0]);
     moveTo(p, vals[0], ()=>openSquare(p));
@@ -190,7 +209,7 @@ function rollTurn(){
 function moveTo(p,steps,done){
   const real=E.stepsAllowed(p.pos,steps);
   S.scene='move'; S.lock=true;
-  S.moveMsg = real===0 ? p.name+' no puede pasar del Referéndum' : p.name+' avanza '+plural(real,'casilla','casillas')+(real<steps?' (tope: Referéndum)':'');
+  S.moveMsg = p.name+' avanza '+plural(real,'casilla','casillas')+(real<steps?' (hay que formar gobierno)':'');
   render();
   let left=real;
   setTimeout(function tick(){
@@ -212,20 +231,22 @@ function openSquare(p){
   save(); render();
 }
 function viewFor(sq){
-  const kindLabel={start:'Salida',trap:'Casilla trampa',end:'Meta',ref:'Referéndum',reto:'Reto de mesa',oca:'Casilla de Oca'}[sq.k]||'Casilla';
+  const kindLabel={start:'Salida',trap:'Casilla trampa',end:'Referéndum final',ref:'Victoria electoral',reto:'Reto de mesa',oca:'Casilla de Oca'}[sq.k]||'Casilla';
   let text=sq.x||'', banner=null, other=false, btns=sq.b||[];
   if(sq.k==='trap'){
     const r=E.trapRoles(S,sq.n); const owner=byId[r.char].name;
     const pid='p:'+r.actor.id;
     banner=(r.own?'Tu trampa: ':'Trampa de '+owner+': ')+'actúa '+r.actor.name+(r.provoker?' · provoca '+r.provoker.name:'');
     other=!r.own;
-    const penalty=[{fraud:1,who:pid}].concat(sq.pen.map(x=>Object.assign({},x,{who:pid})));
-    if(r.provoker) penalty.push({mv:1,who:'p:'+r.provoker.id});
-    btns=[ok('Aguantó el papel: '+r.actor.name+' avanza 1',[{mv:1,who:pid}]),
-          {l:'Se salió del papel',c:'fraud',e:penalty}];
+    const prov=r.provoker?'p:'+r.provoker.id:null;
+    const mine=effs=>(effs||[]).map(x=>Object.assign({},x,{who:x.who==='prov'?(prov||pid):pid}));
+    const fail=effs=>[{fraud:1,who:pid}].concat(mine(effs),prov?[{mv:1,who:prov}]:[]);
+    btns = sq.b ? sq.b.map(b=>Object.assign({},b,{who:pid,e:b.out?fail(b.e):mine(b.e)}))
+      : [ok('Aguantó el papel: '+r.actor.name+' avanza 1',[{mv:1,who:pid}]), {l:'Se salió del papel',c:'fraud',e:fail(sq.pen)}];
   }
   if(sq.roll){ btns=[{l:'Tirar el dado',roll:true,c:'gold'}]; }
-  return {kindLabel:kindLabel,banner:banner,other:other,text:text,btns:btns};
+  if(sq.x2) btns=[{l:'Reto terminado: leer la letra pequeña',c:'gold',reveal:btns}];
+  return {kindLabel:kindLabel,banner:banner,other:other,text:text,small:sq.x2,btns:btns};
 }
 const ok = (l,e) => ({l:l||'Hecho', e:e||[]});
 function pressBtn(i){
@@ -239,22 +260,14 @@ function pressBtn(i){
     });
     return;
   }
-  if(b.pick){ S.pick={b:b,title:b.pickT||'¿Quién?'}; S.scene='pick'; render(); return; }
-  runButton(b,null);
+  if(b.reveal){ lastFocusKey=''; S.card.view.shown=true; S.card.btns=S.card.view.btns=b.reveal; render(); return; }
+  runButton(b);
 }
-function jailRoll(){
-  const p=cur();
-  startDice(2, p.name+' intenta salir del calabozo', vals=>{
-    const a=vals[0], b=vals[1];
-    if(a===b){ p.jail=false; S.log.unshift(p.name+' saca dobles y sale de la cárcel'); moveTo(p, a+b, ()=>openSquare(p)); }
-    else { const ctx=newCtx(); ctx.lines.push(p.name+' sigue en el calabozo'); showResult(ctx,{dice:[a,b],pre:'Sacó '+a+' y '+b+'. No son dobles.',sq:JAIL}); }
-  });
-}
-function jailDrink(){
-  const p=cur(); const ctx=newCtx(); p.jail=false; p.tragos+=4;
-  ctx.lines.push(p.name+' se bebe el vaso de penalti de un trago (4 tragos) y sale del calabozo');
-  ctx.lines.push('Pierde el resto del turno');
-  showResult(ctx,{sq:JAIL});
+/** Han pillado a alguien incumpliendo el efecto activo: se apunta lo que bebe, sin gastar turno. */
+function caughtNote(i){
+  const n=S.notes[i]; if(!n||!n.caught) return;
+  const ctx=applyEffects(n.caught.e,null); ctx.lines.forEach(l=>S.log.unshift(l)); S.log=S.log.slice(0,12);
+  toast(ctx.lines.join('. ')); save(); render();
 }
 
 /* ====================================================== fuera del papel y ajustes */
@@ -278,7 +291,7 @@ const CAM_SCENES={overview:1,zoom:1,move:1};
 function colsNow(){ return portrait()?5:10; }
 function setBar(){
   const H=ROOT.clientHeight||window.innerHeight; let b=portrait()?Math.round(Math.max(214,H*0.27)):(H>=800?Math.round(H*0.125):Math.round(Math.max(60,Math.min(100,H*0.2))));
-  if(S.notes.length && CAM_SCENES[S.scene]) b+=Math.round(Math.max(28,H*0.075));
+  if(S.notes.length && CAM_SCENES[S.scene]) b+=Math.round(Math.max(S.notes[0].caught?48:28,H*0.075));
   barPx=b; APP.style.setProperty('--bar',b+'px');
 }
 function camTarget(){
@@ -394,17 +407,17 @@ function revealH(){
 function hudH(){
   if(!CAM_SCENES[S.scene]||!cur()) return '';
   const p=cur(); const c=byId[p.char]; const sq=sqInfo(p.pos);
-  const notes = S.notes.length ? '<div class="nts">'+S.notes.map(n=>'<span class="nt">'+esc(n.txt)+'</span>').join('')+'</div>' : '';
+  const notes = S.notes.length ? '<div class="nts">'+S.notes.map((n,i)=>'<span class="nt">'+esc(n.txt)+'</span>'+(n.caught&&S.scene!=='move'?'<button class="btn sm fraud" data-act="caught" data-i="'+i+'">'+esc(n.caught.l)+'</button>':'')).join('')+'</div>' : '';
   if(S.scene==='overview'){
     return '<div class="splash" style="--c:'+c.acc+'" data-k="'+S.turnKey+'">'+head(p.char)+'<div><small>Turno de</small><b class="scr" style="--sc:'+c.mid+';--so:.5">'+esc(p.name)+'</b><small>'+esc(c.name)+', '+esc(c.role.toLowerCase())+'</small></div></div>'+
-     '<div class="bar wave">'+notes+'<div class="r1">'+head(p.char)+'<div class="pi"><b>Turno de '+esc(p.name)+'</b><span>'+esc(c.name)+' · casilla '+p.pos+(p.jail?' · en el calabozo':'')+'</span></div>'+
+     '<div class="bar wave">'+notes+'<div class="r1">'+head(p.char)+'<div class="pi"><b>Turno de '+esc(p.name)+'</b><span>'+esc(c.name)+' · casilla '+p.pos+'</span></div>'+
      '<button class="btn sm" data-act="score">Marcador</button><button class="btn sm fraud" data-act="fraud">¡Fuera del papel!</button><button class="btn sm" data-act="settings">Menú</button>'+
      '<button class="btn gold cta" data-primary data-act="tozoom">Siguiente'+IC_NEXT+'</button></div></div>';
   }
   if(S.scene==='zoom'){
-    return '<div class="bar wave">'+notes+'<div class="r1">'+head(p.char)+'<div class="pi"><b>'+esc(p.name)+(p.jail?' está en la cárcel':' · casilla '+p.pos)+'</b><span>'+esc(sq.t)+'</span></div>'+
+    return '<div class="bar wave">'+notes+'<div class="r1">'+head(p.char)+'<div class="pi"><b>'+esc(p.name)+' · casilla '+p.pos+'</b><span>'+esc(sq.t)+'</span></div>'+
      '<button class="btn sm" data-act="tooverview">Tablero</button><button class="btn sm fraud" data-act="fraud">¡Fuera del papel!</button>'+
-     '<button class="btn gold cta" data-primary data-act="roll">'+(p.jail?'Intentar salir':'Tirar el dado'+IC_DIE)+'</button></div></div>';
+     '<button class="btn gold cta" data-primary data-act="roll">'+(p.pos===REF?(p.gov?'Ir al Referéndum final':'Formar gobierno')+IC_NEXT:'Tirar el dado'+IC_DIE)+'</button></div></div>';
   }
   return '<div class="bar wave">'+notes+'<div class="r1">'+head(p.char)+'<div class="pi"><b>'+esc(S.moveMsg)+'</b><span>'+esc(c.name)+'</span></div></div></div>';
 }
@@ -441,7 +454,7 @@ function layerH(){
     const artChar=sq.k==='trap'&&sq.char?sq.char:p.char; const ac=byId[artChar];
     const actor=sq.k==='trap'?E.trapRoles(S,sq.n).actor:p;
     return shell({acc:sq.acc,no:sq.n,kd:esc(v.kindLabel)+' · turno de '+esc(p.name),title:esc(sq.t),art:artChar,cap:esc(actor.name)+', cabeza de lista de '+esc(ac.name),
-      body:(v.banner?'<div class="banner'+(v.other?' other':'')+'">'+esc(v.banner)+'</div>':'')+(v.prueba?'<p><span class="hl">'+esc(v.prueba)+'</span></p>':'')+'<p>'+esc(v.text)+'</p>',
+      body:(v.banner?'<div class="banner'+(v.other?' other':'')+'">'+esc(v.banner)+'</div>':'')+(v.prueba?'<p><span class="hl">'+esc(v.prueba)+'</span></p>':'')+'<p>'+esc(v.text)+'</p>'+(v.shown?'<p><span class="hl">'+esc(v.small)+'</span></p>':''),
       acts:v.btns.map((b,i)=>'<button class="btn '+(b.c||'')+'"'+(i===0?' data-primary':'')+' data-act="btn" data-i="'+i+'">'+esc(b.l)+'</button>').join('')});
   }
   if(sc==='result'){
@@ -451,16 +464,24 @@ function layerH(){
       acts:'<button class="btn gold big" data-primary data-act="after">Continuar'+IC_NEXT+'</button>'});
   }
   if(sc==='pick'){
-    const self=cur(); const opts=S.players.filter(p=>!(S.pick.b.px&&p===self));
-    return shell({acc:'#6E3A93',no:S.card?S.card.sq:'?',kd:'Elige jugador',title:esc(S.pick.title),
+    const b=S.flow.b; const self=b.who?pById(b.who.slice(2)):cur(); const opts=S.players.filter(p=>!(b.px&&p===self));
+    return shell({acc:'#6E3A93',no:S.card?S.card.sq:'?',kd:'Elige jugador',title:esc(b.pickT||'¿Quién?'),
       raw:'<div class="picks">'+opts.map(p=>'<button class="pick" data-act="picked" data-id="'+p.id+'">'+head(p.char)+'<div><b>'+esc(p.name)+'</b><span>'+esc(byId[p.char].name)+'</span></div></button>').join('')+'</div>',
       acts:'<button class="btn" data-act="pickback">Volver a la carta</button>'});
   }
-  if(sc==='jail'){
-    const p=cur();
-    return shell({acc:'#3a3a3a',no:JAIL,kd:'Calabozo · turno de '+esc(p.name),title:'El Calabozo Vallisoletano',art:p.char,cap:esc(p.name)+' sigue entre rejas',
-      body:'<p>Para salir tienes dos opciones:</p><p><span class="hl">Tirar dos dados.</span> Si sacas dobles, sales y avanzas lo que sumen.</p><p><span class="hl">Beberte el vaso de penalti de un trago.</span> Sales, pero pierdes el resto del turno.</p>',
-      acts:'<button class="btn gold" data-primary data-act="jailroll">Tirar dos dados</button><button class="btn fraud" data-act="jaildrink">Beber el penalti y salir</button><button class="btn ink" data-act="tozoom">Volver</button>'});
+  if(sc==='count'){
+    const c=S.flow.b.count; const ks=[]; for(let k=c.min;k<=c.max;k++) ks.push(k);
+    return shell({acc:'#6E3A93',no:S.card.sq,kd:'A contar',title:esc(c.q),
+      raw:'<div class="picks nums">'+ks.map(k=>'<button class="btn big" data-act="counted" data-k="'+k+'">'+k+(c.more&&k===c.max?' o más':'')+'</button>').join('')+'</div>',
+      acts:'<button class="btn" data-act="pickback">Volver a la carta</button>'});
+  }
+  if(sc==='deal'){
+    const f=S.flow, left=dealLeft();
+    return shell({acc:'#6E3A93',no:S.card.sq,kd:'A repartir'+(f.deal.min>1?' entre '+f.deal.min+' personas como mínimo':''),title:left?plural(left,'trago','tragos')+' por repartir':'Todo repartido',
+      raw:'<div class="picks deal">'+S.players.map(p=>{ const v=f.got[p.id]||0; return '<div class="pick">'+head(p.char)+'<div class="gr"><b>'+esc(p.name)+'</b><span class="ctl">'+
+        '<button class="btn" id="dm-'+p.id+'" data-act="deal" data-id="'+p.id+'" data-d="-1" aria-label="Quitar un trago a '+esc(p.name)+'">−</button><output>'+v+'</output>'+
+        '<button class="btn" id="dp-'+p.id+'" data-act="deal" data-id="'+p.id+'" data-d="1"'+(p===S.players[0]?' data-primary':'')+' aria-label="Dar un trago a '+esc(p.name)+'"'+(left?'':' disabled')+'>+</button></span></div></div>'; }).join('')+'</div>',
+      acts:'<button class="btn gold" data-act="dealt"'+(dealReady()?'':' disabled')+'>'+(left||dealReady()?'Repartidos':'Falta repartir a otra persona')+'</button><button class="btn" data-act="pickback">Volver a la carta</button>'});
   }
   return '';
 }
@@ -487,7 +508,7 @@ function modalH(){
   }
   if(m.t==='score'){
     const rows=S.players.map((q,i)=>{ const qc=byId[q.char];
-      return '<div class="pl'+(i===S.cur?' act':'')+'">'+head(q.char)+'<div class="t"><b>'+esc(q.name)+(q.jail?'<span class="pill j">calabozo</span>':'')+(q.pozo?'<span class="pill j">sobremesa</span>':'')+(q.skip?'<span class="pill j">sin turno</span>':'')+'</b><span>'+esc(qc.name)+', '+esc(qc.role.toLowerCase())+'</span></div>'+
+      return '<div class="pl'+(i===S.cur?' act':'')+'">'+head(q.char)+'<div class="t"><b>'+esc(q.name)+(q.gov?'<span class="pill j">gobierno</span>':'')+(q.skip?'<span class="pill j">sin turno</span>':'')+'</b><span>'+esc(qc.name)+', '+esc(qc.role.toLowerCase())+'</span></div>'+
        '<div class="stat"><div><b>'+q.pos+'</b><small>casilla</small></div><div><b>'+q.tragos+'</b><small>tragos</small></div><div><b>'+q.fraudes+'</b><small>fraudes</small></div></div></div>'; }).join('');
     return '<div class="ov"><div class="card" role="dialog" aria-label="Marcador" style="--c:#6E3A93"><div class="hdr"><h2>Marcador de la vergüenza</h2></div><div class="sheet"><div class="score">'+rows+'</div></div><div class="acts wave"><button class="btn gold" data-act="closem">Cerrar</button></div></div></div>';
   }
@@ -504,12 +525,14 @@ function sheetH(title,body){
   return '<div class="ov"><div class="card" role="dialog" aria-label="'+title+'" style="--c:#6E3A93"><div class="hdr"><h2>'+title+'</h2></div><div class="sheet">'+body+'</div><div class="acts wave"><button class="btn gold" data-act="closem">Cerrar</button></div></div></div>';
 }
 function rulesH(){
-  return '<h3>La regla de oro</h3><p>La mesa te pone al frente del partido que es justo lo contrario de ti y juegas toda la partida como su cabeza de lista. <span class="hl">Reírse está permitido. Salirse del papel, no.</span> Si alguien habla como su Yo Real, cualquiera pulsa «¡Fuera del papel!» y bebe un hidalgo.</p>'+
+  return '<h3>La regla de oro</h3><p>La mesa te pone al frente del partido que es justo lo contrario de ti y juegas toda la partida como su cabeza de lista. <span class="hl">Reírse está permitido. Salirse del papel, no.</span> (Salvo en las pocas trampas que dicen lo contrario.) Si alguien habla como su Yo Real, cualquiera pulsa «¡Fuera del papel!» y bebe un hidalgo.</p>'+
   '<h3>Es una Oca</h3><ul><li>Tiras, avanzas y haces lo que dice la casilla. La app mueve las fichas y apunta los tragos.</li>'+
+  '<li><b>Letra pequeña:</b> algunas cartas esconden una condición. No la leáis hasta terminar el reto.</li>'+
+  '<li><b>Efectos activos:</b> si una casilla dura varias rondas, sale abajo con un botón para cuando alguien falle. Solo hay uno a la vez.</li>'+
   '<li><b>Casillas doradas (Oca):</b> «de escaño a escaño y tiro porque me toca». Pero toda casilla que te lleva a otra exige una prueba rápida: si la mesa no te la da por buena, te quedas donde estás. En las que te mandan atrás, la prueba sirve para librarte.</li>'+
   '<li><b>Casillas de color (trampas):</b> llevan la careta de un partido. Actúa quien lo encabeza y otro jugador hace de Provocador para sacarle del papel. Si lo consigue, el Provocador avanza 1.</li>'+
   '<li><b>Casillas blancas (retos):</b> juega toda la mesa.</li>'+
-  '<li>Nadie pasa de la '+REF+': en el Referéndum das tu discurso de victoria y, si la mesa vota que no te saliste del papel, ganas.</li></ul>'+
+  '<li><b>El final:</b> en la '+REF+' paras sí o sí y formas gobierno. En tu siguiente turno te juegas el Referéndum final: la mesa vota si tu campaña merece la independencia. Si dice que sí, ganas con honores. Si dice que no, has ganado las elecciones, pero debes una ronda de chupitos.</li></ul>'+
   '<h3>Mando y teclado</h3><p>El botón principal de cada paso ya viene seleccionado: pulsa OK en el mando o Intro en el teclado. Las flechas mueven la selección, Escape cierra ventanas y F pone pantalla completa.</p><h3>En el marcador</h3><p>Un hidalgo cuenta como 3 tragos y un vaso de penalti como 4. Bebed con cabeza y sin presión.</p>';
 }
 function winH(){
@@ -518,10 +541,13 @@ function winH(){
   for(let i=0;i<34;i++){ const k=i%4, col=cols[i%5];
     const shape = k===0 ? star(12,12,10,col,1.6) : k===1 ? '<path d="M2 15 Q7 2 12 12 T22 9" fill="none" stroke="'+col+'" stroke-width="3.5" stroke-linecap="round"/>' : k===2 ? '<path d="'+loopPath(12,12,7,7,i,1.1)+'" fill="none" stroke="'+col+'" stroke-width="3"/>' : '<path d="M5 6 L19 18 M18 5 L6 19" stroke="'+col+'" stroke-width="3.5" stroke-linecap="round"/>';
     conf+='<svg class="conf" viewBox="0 0 24 24" aria-hidden="true" style="left:'+((i*29)%100)+'%;animation-duration:'+(4+(i%6)*0.7).toFixed(1)+'s;animation-delay:-'+((i*0.53)%7).toFixed(2)+'s">'+shape+'</svg>'; }
-  return '<div class="win" role="alertdialog" aria-label="Victoria de '+esc(p.name)+'">'+(RM?'':conf)+'<div class="in"><div class="eyebrow">Escrutinio al 100 % · República Soriana</div><h1>¡Soria<br><span>es suya!</span></h1>'+
-  '<p>'+esc(p.name)+' y '+esc(c.name)+' toman el poder absoluto de Soria. Valladolid capitula.</p><p>Todos los demás: terminaos los vasos de penalti y <span class="hl">reverencia formal</span>.</p>'+
-  '<div class="row"><button class="btn gold big" data-primary data-act="rematch">Revancha'+IC_NEXT+'</button><button class="btn ink" data-act="title">Portada</button></div></div>'+
-  '<div class="pw"><div class="pcard">'+poster(p.char,{boil:true,crown:true,lines:['¡VIVA','SORIA LIBRE!'],k:'win',alt:esc(c.name)+' coronado'})+'</div></div></div>';
+  return '<div class="win" role="alertdialog" aria-label="Victoria de '+esc(p.name)+'">'+(RM?'':conf)+'<div class="in"><div class="eyebrow">Escrutinio al 100 % · República Soriana</div>'+(S.libre===false
+  ? '<h1>Gana,<br><span>pero poco</span></h1><p>'+esc(p.name)+' y '+esc(c.name)+' ganan las elecciones, pero la mesa tumba la independencia. Valladolid brinda.</p><p>Esta noche debe <span class="hl">una ronda de chupitos</span> a toda la mesa.</p>'
+  : '<h1>¡Soria<br><span>es suya!</span></h1><p>'+esc(p.name)+' y '+esc(c.name)+' toman el poder absoluto de Soria. Valladolid capitula.</p><p>Todos los demás: terminaos los vasos de penalti y <span class="hl">reverencia formal</span>.</p>')+
+  (surveyDone()
+    ? '<div class="row"><button class="btn gold big" data-primary data-act="rematch">Revancha'+IC_NEXT+'</button><button class="btn ink" data-act="title">Portada</button></div></div>'
+    : '<div class="row"><button class="btn gold big" data-primary data-act="survey">¿Qué tal? Contádnoslo'+IC_NEXT+'</button><button class="btn" data-act="rematch">Revancha</button><button class="btn ink" data-act="title">Portada</button></div></div>')+
+  '<div class="pw"><div class="pcard">'+poster(p.char,{boil:true,crown:true,lines:S.libre===false?['¡OTRA VEZ','SERÁ!']:['¡VIVA','SORIA LIBRE!'],k:S.libre===false?'winno':'win',alt:esc(c.name)+' coronado'})+'</div></div></div>';
 }
 
 /* ====================================================== render */
@@ -599,20 +625,24 @@ function assignChar(cid){
   a.chars[a.i]=cid; a.stage='reveal'; render();
 }
 function rematch(){
-  S.players.forEach(p=>{p.pos=1;p.jail=false;p.pozo=false;p.skip=0;p.tragos=0;p.fraudes=0;});
+  S.players.forEach(p=>{p.pos=1;p.gov=false;p.skip=0;p.tragos=0;p.fraudes=0;});
   if(S.setup.order) S.players=shuffle(S.players);
   S.traps=E.assignTraps(S.players.map(p=>p.char),TRAP_POOL_SIZES); built=false;
   S.cur=0; S.notes=[]; S.log=[]; S.modal=null; S.over=null; S.lock=false; S.card=null; S.result=null;
-  S.scene='present'; S.slide=0; S.turnKey++;
+  S.screen='game'; S.scene='present'; S.slide=0; S.turnKey++;
+  S.startedAt=Date.now(); track('start',{players:S.players.length,chars:S.players.map(p=>p.char),rematch:true});
   save(); render();
 }
-/* ====================================================== beta privada: invitación y eventos anónimos */
+/** Encuesta del final (public/encuesta/): una vez por móvil. Al terminar vuelve aquí con ?revancha=1. */
+const surveyDone = () => { try{ return !!localStorage.getItem('sn-encuesta'); }catch(e){ return false; } };
+function savedForRematch(){ try{ const j=JSON.parse(localStorage.getItem(SAVE)||'null'); return j&&j.over&&j.players&&j.players.length>1 ? j : null; }catch(e){ return null; } }
+/* ====================================================== beta privada: invitación y eventos de partida */
 const ACCESS_KEY='sn-acceso';
 const isLocal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 function accessCode(){ try{ return localStorage.getItem(ACCESS_KEY); }catch(e){ return null; } }
 /** En local, ?dev=1 se salta la invitación (lo usa el arnés de pruebas). */
 const hasAccess = () => !!accessCode() || (isLocal && new URLSearchParams(location.search).has('dev'));
-/** Evento anónimo para medir la beta. Nunca envía nombres de jugadores. */
+/** Evento para medir la beta, ligado al código de la mesa. Nunca envía nombres de jugadores. */
 function track(t,data){
   if(isLocal && new URLSearchParams(location.search).has('dev')) return;
   try{ fetch('/api/event',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({t:t,code:accessCode(),data:data}),keepalive:true}).catch(()=>{}); }catch(e){}
@@ -620,14 +650,14 @@ function track(t,data){
 function gateH(){
   const g=S.gate;
   return '<div class="setup paper gate"><header><div><div class="eyebrow">Beta privada · '+SITE.plazasBeta+' plazas</div><h2>¿Tienes invitación?</h2></div>'+
-  '<p>Soria Nación está en pruebas. Si te han invitado, escribe tu código. Si no, pídelo por TikTok a <b>'+esc(SITE.tiktok)+'</b> o apúntate a la lista de espera.</p></header>'+
+  '<p>Soria Nación está en pruebas. Si te han invitado, escribe tu código. Si no, pídela en la web: te la mandamos por correo.</p></header>'+
   '<div class="scroll"><form class="gform" data-gate>'+
     '<label class="glbl" for="gcode">Código de invitación</label>'+
     '<input type="text" id="gcode" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="SORIA-XXXX" value="'+esc(g.code)+'">'+
     '<label class="sw"><input type="checkbox" id="gadult" '+(g.adult?'checked':'')+'> Tengo 18 años o más</label>'+
     (g.err?'<p class="warn" role="alert">'+esc(g.err)+'</p>':'')+
     '<button class="btn gold big" data-primary type="submit" '+(g.busy?'disabled':'')+'>'+(g.busy?'Comprobando…':'Entrar'+IC_NEXT)+'</button>'+
-  '</form><p class="gnote"><a href="/">¿No tienes invitación? Apúntate a la lista de espera</a> · <a href="'+esc(SITE.tiktokUrl)+'" target="_blank" rel="noopener">Pídela en TikTok</a></p></div></div>';
+  '</form><p class="gnote"><a href="/#invitacion">¿No tienes invitación? Pídela aquí</a> · <a href="'+esc(SITE.tiktokUrl)+'" target="_blank" rel="noopener">TikTok '+esc(SITE.tiktok)+'</a></p></div></div>';
 }
 async function submitGate(){
   const g=S.gate; const code=(document.getElementById('gcode')||{}).value||g.code; g.code=code.trim().toUpperCase();
@@ -669,7 +699,7 @@ APP.addEventListener('click',function(e){
     case 'rchange': { const a=S.setup.assign; a.i=+t.dataset.i; a.stage='pick'; render(); break; }
     case 'toreveal': S.setup.assign.stage='reveal'; render(); break;
     case 'assignchar': assignChar(t.dataset.c); break;
-    case 'resume': { const j=load(); if(j){ S.players=j.players; S.cur=j.cur; S.notes=j.notes||[]; S.traps=j.traps||{}; S.log=j.log||[]; S.modal=null; S.over=null; S.lock=false; built=false; S.screen='game'; S.scene='overview'; S.turnKey++; goFullscreen(true); render(); } break; }
+    case 'resume': { const j=load(); if(j){ S.players=j.players; S.cur=j.cur; S.notes=j.notes||[]; S.traps=j.traps||{}; S.log=j.log||[]; S.startedAt=j.startedAt; S.modal=null; S.over=null; S.lock=false; built=false; S.screen='game'; S.scene='overview'; S.turnKey++; goFullscreen(true); render(); } break; }
     case 'rules': S.modal={t:'rules'}; render(); break;
     case 'inext': if(S.slide<INTRO.length-1){ S.slide++; } else if(S.introReturn){ S.introReturn=false; S.scene='overview'; S.turnKey++; } else { S.scene='present'; S.slide=0; } render(); break;
     case 'iprev': S.slide=Math.max(0,S.slide-1); render(); break;
@@ -683,10 +713,12 @@ APP.addEventListener('click',function(e){
     case 'cell': if(!S.lock&&(S.scene==='overview'||S.scene==='zoom')&&!S.modal){ S.modal={t:'info',n:+t.dataset.n}; render(); } break;
     case 'btn': pressBtn(+t.dataset.i); break;
     case 'after': if(!S.lock) afterResult(); break;
-    case 'picked': { const p=pById(t.dataset.id); runButton(S.pick.b,p); break; }
+    case 'picked': flowPick(pById(t.dataset.id)); break;
+    case 'counted': flowCount(+t.dataset.k); break;
+    case 'deal': dealAdd(t.dataset.id,+t.dataset.d); break;
+    case 'dealt': dealDone(); break;
+    case 'caught': if(!S.lock) caughtNote(+t.dataset.i); break;
     case 'pickback': S.scene='card'; render(); break;
-    case 'jailroll': if(!S.lock) jailRoll(); break;
-    case 'jaildrink': if(!S.lock) jailDrink(); break;
     case 'fraud': S.modal={t:'fraud',sel:null}; render(); break;
     case 'fsel': m.sel=t.dataset.id; render(); break;
     case 'fpen': if(m&&m.sel) applyFraud(m.sel); break;
@@ -697,6 +729,7 @@ APP.addEventListener('click',function(e){
     case 'replay': S.modal=null; S.introReturn=true; S.scene='intro'; S.slide=0; render(); break;
     case 'newgame': wipe(); S.screen='setup'; S.modal=null; render(); break;
     case 'rematch': rematch(); break;
+    case 'survey': location.href='/encuesta/'+(isLocal&&new URLSearchParams(location.search).has('dev')?'?dev=1':''); break;
     case 'fs': goFullscreen(false); break;
   }
 });
@@ -729,4 +762,6 @@ try{ if(navigator.wakeLock&&navigator.wakeLock.request){ navigator.wakeLock.requ
 APP.addEventListener('submit',function(e){ if(e.target.dataset.gate!==undefined){ e.preventDefault(); submitGate(); } });
 load();
 if(!hasAccess()){ S.screen='gate'; S.gate={code:(new URLSearchParams(location.search).get('code')||'').toUpperCase(),adult:false,err:'',busy:false}; }
-render();
+const back = S.screen!=='gate' && new URLSearchParams(location.search).has('revancha') && savedForRematch();
+if(back){ history.replaceState(null,'',location.pathname+(isLocal&&new URLSearchParams(location.search).has('dev')?'?dev=1':'')); S.players=back.players; rematch(); }
+else render();

@@ -1,15 +1,15 @@
 // Tablero de Soria Nación (40 casillas) con gramática de la Oca.
 // Tipos (k):
-//   start / ref / end  -> Salida, Referéndum, Coronación
-//   oca                -> casillas clásicas de la Oca: se resuelven solas con `auto` (sin decisiones)
+//   start / ref / end  -> Salida, Forma tu Gobierno, Referéndum final
+//   oca                -> casillas clásicas de la Oca, con prueba si te mueven a otra
 //   trap               -> trampa de personaje: el texto sale de traps.js y se asigna al empezar
 //   reto               -> reto de mesa con botones `b` (o `roll` para par/impar)
+// Botones: { l: texto, e: efectos directos } y, si hace falta, pasos que la app pregunta en este orden:
+//   count = contar aciertos o fallos, pick = elegir a alguien (px: sin contarte a ti), deal = repartir tragos.
 // Efectos: ver applyEffects en js/engine.js.
 
-export const SIZE = 40;   // Coronación
-export const REF = 39;    // Referéndum: no se puede pasar de aquí tirando
-export const JAIL = 32;   // Calabozo
-export const POZO = 21;   // Sobremesa (pozo)
+export const SIZE = 40;   // Referéndum final: aquí acaba la partida
+export const REF = 39;    // Forma tu Gobierno: parada obligatoria, no se pasa de aquí tirando
 export const ESCANOS = [5, 10, 15, 20, 25, 30, 35];
 export const TRAP_SQUARES = [3, 7, 9, 11, 14, 18, 19, 22, 24, 29, 33, 37];
 
@@ -21,14 +21,17 @@ const ok = (l, e) => ({ l: l || 'Hecho', e: e || [] });
 // Si la mesa da la prueba por buena, saltas; si no, te quedas donde estás.
 // (Simulado: con ~50 % de éxito, 4 jugadores juegan ~8 rondas. Saltar sin prueba dejaba ~5.)
 export const PRUEBAS_ESCANO = [
-  'Promesas: suelta tres promesas electorales de tu personaje en 10 segundos, sin repetir ni titubear.',
-  'Eslogan: inventa en 10 segundos un eslogan de campaña que rime con «Soria». La mesa decide si vale.',
-  'Trabalenguas: di «Anotop At» cinco veces seguidas, rápido y sin trabarte.',
-  'Aplauso: tienes 10 segundos para arrancarle un aplauso a la mesa con un argumento de tu personaje.',
-  'Imitación: imita a un político conocido. Si la mesa adivina quién es en 10 segundos, lo consigues.',
-  'Insultos parlamentarios: dedica tres insultos al jugador que elijas sin decir ni una palabrota, en 10 segundos.',
-  'Rueda de prensa: la mesa te hace una pregunta incómoda y respondes durante 10 segundos sin decir «sí» ni «no».',
-  'Saludo oficial: inventa el saludo de tu partido (gesto y grito) y consigue que toda la mesa lo repita a la primera.',
+  'Papeleta: arruga una servilleta y encéstala en un vaso desde un paso de distancia. Dos intentos.',
+  'Minuto de oro: cierra los ojos y di «¡tiempo!» cuando creas que han pasado diez segundos. Alguien cronometra. Vale fallar por uno.',
+  'Mitin mudo: explica una promesa electoral solo con gestos. Si la mesa la adivina en 20 segundos, lo consigues.',
+  'Valladolid al revés: deletrea «Valladolid» de atrás adelante en 15 segundos, sin fallos.',
+  'A la pata coja: di cinco partidos del juego sin apoyar el otro pie ni repetir.',
+  'Pacto telepático: elige pareja. A la de tres decís a la vez «izquierda», «centro» o «derecha». Dos intentos para coincidir.',
+  'Cara de escrutinio: elige en secreto indignación, orgullo o resaca y ponla en la cara, sin hablar. Si la mayoría la adivina a la primera, vale.',
+  'Reparto de ministerios: da a cada jugador un ministerio inventado que le venga clavado. Tres segundos por persona.',
+  'Doble de campaña: imita a alguien de la mesa sin decir quién es. Si lo adivinan en 10 segundos, lo consigues.',
+  'Eslogan: inventa en 10 segundos un eslogan de campaña que rime con «Soria». «Gloria», «historia» y «memoria» no valen.',
+  'Rueda de prensa: la mesa te hace tres preguntas incómodas seguidas y respondes a todas sin decir «sí», «no» ni «bueno».',
 ];
 
 // Escaño = la oca del juego: «de escaño a escaño y tiro porque me toca», pero solo si superas la prueba.
@@ -52,9 +55,9 @@ export const BOARD = [
 
   trap(3),
 
-  { n: 4, k: 'reto', s: 'Me gusta la fruta', t: 'Me Gusta la Fruta',
-    x: 'Sesión de control. Tienes 15 segundos para insultar a quien quieras usando solo nombres de frutas, con toda la mala leche. Si la mesa aplaude, quien recibió los insultos bebe 2. Si se te escapa un insulto de verdad, bebes tú 2.',
-    b: [{ l: 'La mesa aplaudió', pick: [{ drink: 2 }], px: 1, pickT: '¿A quién insultaste?', e: [] }, ok('Se le escapó un insulto', [{ drink: 2 }]), ok('Ni fu ni fa')] },
+  { n: 4, k: 'reto', s: 'Manda huevos', t: '¡Manda Huevos!',
+    x: 'Micrófono abierto y tú sin saberlo. Susurra a alguien lo que de verdad piensas de otra persona de la mesa. Quien te ha oído decide: o lo filtra en voz alta, la mesa grita «¡manda huevos!» y bebes tú 3, o guarda el secreto y se bebe los 3 en tu lugar.',
+    b: [ok('Lo ha filtrado', [{ drink: 3 }]), { l: 'Guarda el secreto', pick: [{ drink: 3 }], px: 1, pickT: '¿Quién guarda el secreto?' }] },
 
   escano(5, 10),
 
@@ -64,28 +67,28 @@ export const BOARD = [
 
   trap(7),
 
-  { n: 8, k: 'reto', s: 'La lechuga', t: 'La Lechuga de Liz Truss',
-    x: 'Gobiernas lo que dura una lechuga. Reta a otro jugador a un duelo de miradas. Quien parpadee o aparte la vista primero dimite: bebe 3 y retrocede 1.',
-    b: [{ l: 'Ya hay perdedor', pick: [{ drink: 3 }, { mv: -1 }], pickT: '¿Quién dimitió?', e: [] }] },
+  { n: 8, k: 'reto', s: 'Puertas giratorias', t: 'Puertas Giratorias',
+    x: 'Sospechamos que quien va en cabeza quiere llegar al poder para acabar de alto cargo en una gran empresa a cambio de favores. Durante diez minutos, beberá cada vez que beba quien va en último lugar. Y tú bebes 2 ahora mismo, que también hay sospechas sobre ti.',
+    b: [ok('Que se abra la investigación', [{ drink: 2 }, { note: '{first} bebe 1 cada vez que beba {last}', mins: 10, caught: { l: 'Ha bebido', e: [{ drink: 1, who: 'first' }] } }])] },
 
   trap(9),
   escano(10, 15),
   trap(11),
 
   { n: 12, k: 'reto', s: 'No dormiría tranquilo', t: 'No Dormiría Tranquilo',
-    x: 'Juraste que con cierto socio no dormirías tranquilo. Dos días después, pacto. Elige al jugador que peor te caiga: abrazo solemne de diez segundos mirando a cámara y los dos bebéis 2.',
-    b: [{ l: 'Abrazo hecho', pick: [{ drink: 2 }], px: 1, pickT: '¿Con quién pactas?', e: [{ drink: 2 }] }] },
+    x: 'Señala a alguien y explica en una frase por qué jamás pactarías con esa persona. Acto seguido, abrazo solemne de diez segundos mientras le susurras qué ministerio le das. Al separaros, lo anuncia en voz alta como si fuera un honor. Bebéis 2 cada uno.',
+    b: [{ l: 'Pacto anunciado', pick: [{ drink: 2 }], px: 1, pickT: '¿Con quién pactas?', e: [{ drink: 2 }] }] },
 
   { n: 13, k: 'oca', s: 'Reflexión', t: 'Cinco Días de Reflexión',
-    x: 'Te retiras cinco días a pensar si sigues o lo dejas. Pierdes el próximo turno.',
-    auto: [{ skip: 1 }] },
+    x: 'Te tomas cinco días para pensar si merece la pena. Explica qué es lo más loco que has hecho por amor. Si la mesa no lo aprueba, bebes 4 tragos. Si lo aprueba, te jodes, porque por algo estás reflexionando.',
+    b: [ok('Aprobado: te jodes'), ok('No es para tanto: bebe 4', [{ drink: 4 }])] },
 
   trap(14),
   escano(15, 20),
 
   { n: 16, k: 'oca', s: 'Encuesta del CIS', t: 'Encuesta del CIS',
-    x: 'Cocina la encuesta: en 15 segundos convence a la mesa de que vas ganando por goleada. Si al menos la mitad levanta la mano, subes a la 28. Si no, te quedas donde estás.',
-    b: [ok('La mitad o más le cree: sube a la 28', [{ to: 28 }]), ok('No cuela: se queda')] },
+    x: 'Haz una pregunta indiscreta para responder a mano alzada, por ejemplo: «¿quién ha cotilleado a su ex este mes?». Antes de que voten, di en voz alta cuántas manos se van a levantar. Si clavas el número, subes a la 28. Si no, te quedas.',
+    b: [ok('Clavó el número: sube a la 28', [{ to: 28 }]), ok('Falló: se queda')] },
 
   { n: 17, k: 'reto', s: '¿Por qué no te callas?', t: '¿Por Qué No Te Callas?',
     x: 'Cumbre internacional. Señala a un jugador y suéltale «¿por qué no te callas?». No puede hablar hasta tu próximo turno. Cada vez que hable, bebe 1.',
@@ -95,66 +98,68 @@ export const BOARD = [
   trap(19),
   escano(20, 25),
 
-  { n: 21, k: 'oca', s: 'Sobremesa', t: 'La Sobremesa de la Moción',
-    x: 'Mientras debaten tu moción de censura, tú te vas de sobremesa al restaurante y tu bolso ocupa el escaño. No sales hasta que otro jugador caiga aquí y te releve.',
-    auto: [{ pozo: 1 }] },
+  { n: 21, k: 'reto', s: 'La sobremesa', t: 'La Sobremesa',
+    x: 'Te tocaba beber y no estabas: seguías de sobremesa. Ahora, por hacerte de rogar, bebes 4 tragos. Y la primera persona que te haya mirado bebe otros 4, por complicidad.',
+    b: [{ l: 'Señalar cómplice', pick: [{ drink: 4 }], px: 1, pickT: '¿Quién miró primero?', e: [{ drink: 4 }] }] },
 
   trap(22),
 
-  { n: 23, k: 'reto', s: 'Yo nunca', t: 'Yo Nunca: Edición Parlamentaria',
-    x: 'Di «yo nunca he…» con algo político o picante, de los que hacen mirar al suelo. Quien lo haya hecho bebe 2. Si nadie bebe, la mala pregunta la pagas tú: bebes 3.',
+  { n: 23, k: 'reto', s: 'Yo nunca', t: 'Yo Nunca: Comisión de Investigación',
+    x: 'Sospechas de alguien. Clávale la mirada y di un «yo nunca he…» pensado para que tenga que beber. Todo el que lo haya hecho bebe 2. Si no bebe nadie, la comisión se archiva y la pagas tú: bebes 3.',
     b: [ok('Bebió media mesa o más: avanza 1', [{ mv: 1 }]), ok('Bebieron unos pocos'), ok('Nadie bebió', [{ drink: 3 }])] },
 
   trap(24),
   escano(25, 30),
 
-  { n: 26, k: 'reto', s: 'Partygate', t: 'Partygate en Downing Street',
-    x: 'Fiesta clandestina en pleno confinamiento. Todos dais un trago a escondidas, sin que te vea. Luego señalas a quien has pillado bebiendo: ese bebe otro.',
-    b: [{ l: 'Pilló a alguien', pick: [{ drink: 1 }], px: 1, pickT: '¿A quién has pillado?', e: [{ drink: 1, who: 'others' }] },
-        ok('No pilló a nadie: bebe 2', [{ drink: 1, who: 'others' }, { drink: 2 }])] },
+  { n: 26, k: 'reto', s: 'Partygate', t: 'Partygate',
+    x: 'Cierra los ojos y cuenta hasta diez. La mesa elige en silencio a una persona, que da un trago. Abre los ojos: todos juran que aquello era una reunión de trabajo. Señala a quien ha bebido. Si aciertas, bebe otro. Si fallas, bebes tú 2.',
+    b: [{ l: 'Acertó', pick: [{ drink: 2 }], px: 1, pickT: '¿Quién había bebido?' }, ok('Falló: bebe 2', [{ drink: 2 }])] },
 
   { n: 27, k: 'oca', s: 'Botón equivocado', t: 'Me He Equivocado de Botón',
-    x: 'Votación telemática: pulsas el botón equivocado y salvas la ley de tus rivales. Tienes 15 segundos para explicar a la mesa que lo hiciste a propósito, sin admitir el error. Si cuela, te quedas. Si no, vuelves a la 18.',
-    b: [ok('Coló: se queda'), ok('No coló: vuelve a la 18', [{ to: 18 }])] },
+    x: 'Hoy votas siempre lo contrario de lo que quieres. La mesa te hace cinco preguntas de sí o no a toda velocidad («¿tienes ombligo?», «¿te cae bien Carlos?») y debes responder siempre mentira. Si dices una verdad o te lo piensas, vuelves a la 18.',
+    b: [ok('Mintió en todas: se queda'), ok('Dijo una verdad: vuelve a la 18', [{ to: 18 }])] },
 
-  { n: 28, k: 'oca', s: 'Encuesta del CIS', t: 'La Encuesta de Verdad',
-    x: 'Llega el resultado real y no era para tanto. Desmiéntelo en 15 segundos con datos inventados y total seguridad. Si la mesa te cree, te quedas. Si no, bajas a la 16.',
-    b: [ok('Le creen: se queda'), ok('No le creen: baja a la 16', [{ to: 16 }])] },
+  { n: 28, k: 'reto', s: 'Cárcel por amar', t: 'Cárcel por Amar',
+    x: '¿A quién le dijiste «te quiero» por última vez? Bueno, tampoco nos importa. Bébete un vaso, porque en este país está prohibido amar.',
+    b: [ok('Condena cumplida', [{ drink: 4, lbl: 'un vaso' }])] },
 
   trap(29),
   escano(30, 35),
 
-  { n: 31, k: 'reto', s: 'Mitin fugaz', t: 'El Mitin Fugaz',
-    x: 'Apareces en la plaza con media policía buscándote, das un mitin de un minuto y desapareces entre la gente. Tira el dado: si sale par, te esfumas y avanzas 2. Si sale impar, te pillan y vas al calabozo.',
-    roll: { even: [{ mv: 2 }], odd: [{ jail: 1 }], evenT: 'Par: te esfumas', oddT: 'Impar: te pillan' } },
+  { n: 31, k: 'reto', s: '8 segundos', t: 'La República de los 8 Segundos',
+    x: 'Tienes 8 segundos para terminarte lo que te quede en el vaso y gritar «¡In, inda, independència!». Si no te da tiempo, pasas una ronda entera con los brazos como si llevaras esposas.',
+    b: [ok('Independencia lograda', [{ drink: 3, lbl: 'lo que quedaba en el vaso' }]),
+        ok('No le dio tiempo', [{ drink: 3, lbl: 'lo que quedaba en el vaso' }, { note: '{self} lleva los brazos esposados hasta su próximo turno' }])] },
 
-  { n: 32, k: 'oca', cls: 'jail', s: 'Calabozo', t: 'El Calabozo Vallisoletano',
-    x: 'Te detienen. Para salir, en tu turno: dobles con dos dados o el vaso de penalti de un trago.',
-    auto: [{ jail: 1 }] },
+  { n: 32, k: 'reto', s: 'Los Juegos', t: 'Los Juegos de Madrid',
+    x: 'Y dale, que no te cansas de intentarlo. A la de tres, señalad a quien creáis que más veces va a intentar ligar esta noche sin conseguirlo. Esa persona bebe 5 para soltarse (aún más, si es posible) y reparte otros 5.',
+    b: [{ l: 'Ya hay candidatura', pick: [{ drink: 5 }], pickT: '¿A quién ha señalado la mesa?', deal: { n: 5, min: 1 } }] },
 
   trap(33),
 
   { n: 34, k: 'reto', s: 'Se comen los perros', t: 'Se Comen los Perros',
-    x: 'Debate presidencial. Tienes 20 segundos para defender con total convicción que en Valladolid se comen los perros y los gatos. La mesa vota: si te cree, avanzas 2. Si no, bebes 3.',
+    x: 'Debate presidencial. La persona de tu izquierda termina la frase: «En Valladolid se comen…». Cuanto más absurdo, mejor. Tienes 20 segundos para demostrarlo con datos, testigos y mucha indignación. Si la mesa te cree, avanzas 2. Si no, bebes 3.',
     b: [ok('Le creen', [{ mv: 2 }]), ok('No le creen', [{ drink: 3 }])] },
 
   escano(35, null),
 
   { n: 36, k: 'oca', s: 'Moción de censura', t: 'Moción de Censura',
-    x: 'Te presentan una moción de censura. Defiéndete con un discurso de 20 segundos y la mesa vota. Si te salvas, te quedas. Si no, «a casa, que ya es hora»: vuelves a la Salida.',
-    b: [ok('Se salva: se queda'), { l: 'A casa: vuelve a la Salida', c: 'fraud', e: [{ to: 1 }] }] },
+    x: 'Cada jugador te reprocha algo disparatado que nunca has hecho y tú te justificas de la manera más surrealista posible. Después vota la mesa. Si te salvas, te quedas. Si no, retrocedes 5 casillas y bebes 3.',
+    b: [ok('Se salva: se queda'), { l: 'Censura: retrocede 5 y bebe 3', c: 'fraud', e: [{ mv: -5 }, { drink: 3 }] }] },
 
   trap(37),
 
-  { n: 38, k: 'reto', s: 'El chándal', t: 'El Chándal del Comandante',
-    x: 'Ponte una prenda deportiva (o la chaqueta de otro) y arranca un discurso eterno sobre la revolución soriana. No paras hasta que alguien consiga interrumpirte. Si alguien lo logra, avanza 1. Si aguantas un minuto entero, avanzas tú 2.',
-    b: [{ l: 'Alguien le interrumpió', pick: [{ mv: 1 }], px: 1, pickT: '¿Quién le interrumpió?', e: [] }, ok('Aguantó el minuto', [{ mv: 2 }])] },
+  { n: 38, k: 'reto', s: 'Hacienda', t: 'El Chivatazo de Hacienda',
+    x: 'Hacienda ha filtrado a la prensa que tus ingresos no cuadran con lo declarado. Explica de dónde sale el dinero. Si tus fuentes de ingresos son cosas normales, no cuadra: bebes 5. Si la mesa cree que cuadran, los mandas tú.',
+    b: [{ l: 'Cuadra: manda 5', pick: [{ drink: 5 }], px: 1, pickT: '¿A quién mandas los 5 tragos?' }, ok('No cuadra: bebe 5', [{ drink: 5 }])] },
 
-  { n: 39, k: 'ref', s: 'Referéndum', t: 'El Referéndum «Soria Lliure»',
-    x: 'Discurso de victoria de 30 segundos sin salirte de tu personaje. Después la mesa vota a la de tres: pulgar arriba si te has mantenido en el papel, abajo si no.',
-    b: [{ l: 'Mayoría de SÍ', c: 'gold', e: [{ win: 1 }] },
-        { l: 'Mayoría de NO', c: 'fraud', e: [{ mv: -8 }, { drink: 3 }], t2: 'Tu independencia ha durado 8 segundos. Retrocedes 8 y bebes 3.' }] },
+  // Parada obligatoria: aquí se forma gobierno y en el siguiente turno se pasa a la 40.
+  { n: 39, k: 'ref', s: 'Gobierno', t: 'Forma tu Gobierno',
+    x: 'Has ganado las elecciones. Elige vicepresidencia y repartid entre los dos 15 tragos, como mínimo entre 2 personas. Si llegas a tu próximo turno, te juegas el Referéndum final.',
+    b: [{ l: 'Formar gobierno', c: 'gold', pick: [], px: 1, pickT: '¿Quién será tu vicepresidencia?', e: [{ gov: 1 }], deal: { n: 15, min: 2 } }] },
 
-  { n: 40, k: 'end', s: 'Coronación', t: 'La Coronación de la República Soriana',
-    x: '¡Victoria total! Tu partido toma el poder absoluto de Soria. Valladolid capitula.', b: [] },
+  { n: 40, k: 'end', s: 'Referéndum', t: 'El Referéndum Final «Soria Lliure»',
+    x: 'Tras una gran campaña, el Congreso decide. ¿Merece apoyo la independencia que lidera quien ha ganado las elecciones? ¿Ha sido su campaña lo bastante buena? Vota la mesa, a la de tres. Si sale adelante, la presidencia se merece un chupito. Si no, os debe una ronda de chupitos esta noche.',
+    b: [{ l: 'Sale adelante', c: 'gold', e: [{ drink: 3, lbl: 'un chupito' }, { win: 1 }] },
+        { l: 'La mesa la tumba', c: 'fraud', e: [{ win: 'no' }] }] },
 ];

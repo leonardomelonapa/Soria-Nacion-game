@@ -16,15 +16,19 @@ npm test         # tests del motor y de los datos
 
 ## Beta privada
 
-- La web pública (`/`) es la landing con la **lista de espera**.
+- La web pública (`/`) es la landing, donde se **pide invitación** dejando el correo (`/#invitacion`). Quien no recibe plaza queda en la lista de espera.
 - El juego (`/jugar/`) pide un **código de invitación** y confirmar +18. Una invitación vale para una mesa (5 móviles por defecto).
-- Cuando alguien te pida acceso por TikTok:
+- Al terminar la partida, el juego lleva a una **encuesta** (`/encuesta/`) y de vuelta a la revancha.
+- Para invitar (la invitación sale desde tu Gmail: el comando deja el correo escrito y tú pulsas Enviar):
 
 ```
-npm run invitar -- @usuario          # crea el código y te da el mensaje listo para pegar
-npm run invitaciones                 # quién ha entrado y cuántos usos lleva cada código
+npm run solicitudes                  # quién ha pedido invitación y aún no la tiene
+npm run invitar -- ana@correo.com    # crea el código y abre Gmail con el correo escrito
+npm run invitar -- @usuario          # lo mismo, con un mensaje para pegar en TikTok
+npm run invitaciones                 # quién ha entrado, quién ha jugado y quién no ha hecho el test
 npm run revocar -- SORIA-XXXX        # anula un código
 npm run lista-espera                 # cuenta los apuntados y exporta un CSV (exports/, fuera de git)
+npm run encuestas                    # respuestas de la encuesta del final
 npm run beta                         # partidas empezadas/terminadas, duración y mesas que repiten
 ```
 
@@ -47,16 +51,19 @@ npm run deploy                        # aplica las migraciones de la base de dat
 | `public/js/data/characters.js` | Los 11 partidos (arquetipos) y sus caretas |
 | `public/js/data/intro.js` | Diapositivas de introducción |
 | `public/js/data/quiz.js` | Las 5 preguntas de la mesa y el perfil de cada partido |
-| `public/index.html` | Landing con lista de espera |
+| `public/index.html` | Landing con la petición de invitación |
+| `public/encuesta/index.html` | Encuesta del final de la partida |
 | `public/jugar/index.html` | El juego |
 | `public/js/site-config.js` | Cuenta de TikTok, contacto y responsable |
-| `worker/index.js` | API: lista de espera, invitaciones y eventos anónimos |
+| `worker/index.js` | API: peticiones de invitación, códigos, eventos de partida y encuesta |
 | `migrations/` | Tablas de la base de datos D1 |
 | `scripts/admin.js` | Comandos de la beta (invitar, lista de espera…) |
 | `public/js/engine.js` | Reglas puras, sin DOM: efectos, turnos, pozo, cárcel, reparto de trampas |
 | `public/js/app.js` | Interfaz: pantallas, cámara del tablero y botones |
 | `test/engine.test.js` | Tests (`npm test`) |
 | `test/e2e/autoplay.html` | Juega partidas solas en el navegador para detectar errores |
+| `test/e2e/encuesta.html` | Prueba final de partida → encuesta → revancha |
+| `marketing/` | Carruseles, foto de perfil, banner y plan de TikTok |
 | `docs/momentos-virales.md` | Momentos usados y reserva para próximas temporadas |
 
 Para cambiar textos del juego solo hace falta tocar `public/js/data/`.

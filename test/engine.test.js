@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../public/js/engine.js';
-import { BOARD, SIZE, REF, JAIL, POZO, ESCANOS, TRAP_SQUARES } from '../public/js/data/board.js';
+import { BOARD, SIZE, REF, ESCANOS, TRAP_SQUARES } from '../public/js/data/board.js';
 import { TRAPS, TRAP_POOL_SIZES } from '../public/js/data/traps.js';
 import { CHARACTERS } from '../public/js/data/characters.js';
 import { QUESTIONS, PROFILES } from '../public/js/data/quiz.js';
@@ -22,28 +22,29 @@ test('el tablero tiene 40 casillas numeradas en orden', () => {
 test('las casillas trampa y los escaños están donde dice la configuración', () => {
   TRAP_SQUARES.forEach(n => assert.equal(BOARD[n - 1].k, 'trap', 'casilla ' + n));
   ESCANOS.forEach(n => assert.equal(BOARD[n - 1].s, 'Escaño', 'casilla ' + n));
-  assert.equal(BOARD[JAIL - 1].auto[0].jail, 1);
-  assert.equal(BOARD[POZO - 1].auto[0].pozo, 1);
 });
 
 test('cada casilla jugable tiene botones, tirada o resolución automática', () => {
-  BOARD.filter(sq => !['trap', 'end'].includes(sq.k)).forEach(sq => {
+  BOARD.filter(sq => sq.k !== 'trap').forEach(sq => {
     assert.ok(sq.auto || sq.roll || (sq.b && sq.b.length), 'casilla ' + sq.n);
     assert.ok(sq.t && sq.x, 'casilla ' + sq.n + ' sin título o texto');
   });
 });
 
-test('cada personaje tiene al menos 3 trampas con castigo y Provocador', () => {
+test('cada personaje tiene al menos 3 trampas con castigo o botones propios', () => {
   CHARACTERS.forEach(c => {
     const pool = TRAPS[c.id];
     assert.ok(pool && pool.length >= 3, c.id);
-    pool.forEach(tp => { assert.ok(tp.pen.length > 0); assert.match(tp.x, /Provocador/, c.id + ': ' + tp.s); });
+    pool.forEach(tp => { assert.ok(tp.pen?.length || tp.b?.length, c.id + ': ' + tp.s); assert.ok(!(tp.pen && tp.b), 'pen o b, no los dos'); });
   });
 });
 
-test('ningún texto castiga la risa: se castiga salirse del papel', () => {
-  const texts = [...BOARD.map(sq => sq.x || ''), ...Object.values(TRAPS).flat().map(tp => tp.x)];
-  texts.forEach(t => assert.doesNotMatch(t, /si (te ríes|se te escapa la risa|te da la risa)/i, t));
+test('la risa solo se castiga en las trampas marcadas con `risa`', () => {
+  const re = /si (te ríes|se te escapa la risa|te da la risa|te entra la risa)/i;
+  BOARD.forEach(sq => assert.doesNotMatch(sq.x || '', re));
+  const traps = Object.values(TRAPS).flat();
+  traps.forEach(tp => { if (!tp.risa) assert.doesNotMatch(tp.x, re, tp.s); });
+  assert.ok(traps.filter(tp => tp.risa).length <= 3, 'la excepción no puede convertirse en la norma');
 });
 
 test('las 12 trampas se reparten entre los personajes que juegan, sin dejar huecos', () => {
@@ -74,7 +75,7 @@ test('escaño: con la prueba superada salta al siguiente y tira; si no, se queda
 test('toda casilla que mueve a otra casilla exige prueba (nada se resuelve solo con un salto)', () => {
   BOARD.filter(sq => sq.auto).forEach(sq => assert.ok(!sq.auto.some(e => e.to || e.go), 'casilla ' + sq.n + ' salta sin prueba'));
   const jumps = BOARD.filter(sq => (sq.b || []).some(b => (b.e || []).some(e => e.to)));
-  assert.deepEqual(jumps.map(sq => sq.n), [5, 6, 10, 15, 16, 20, 25, 27, 28, 30, 36]);
+  assert.deepEqual(jumps.map(sq => sq.n), [5, 6, 10, 15, 16, 20, 25, 27, 30]);
   jumps.forEach(sq => assert.ok(sq.b.some(b => !(b.e || []).some(e => e.to)), 'casilla ' + sq.n + ' necesita salida sin salto'));
 });
 
@@ -82,7 +83,7 @@ test('Falcon y CIS: si superas la prueba saltas, sin activar la casilla destino'
   const st = game(); const p = st.players[0]; p.pos = 6;
   let ctx = E.applyEffects(st, BOARD[5].b[0].e); assert.equal(p.pos, 12); assert.equal(ctx.again, false); assert.equal(ctx.resolve, null);
   p.pos = 16; E.applyEffects(st, BOARD[15].b[0].e); assert.equal(p.pos, 28);
-  E.applyEffects(st, BOARD[27].b[1].e); assert.equal(p.pos, 16);
+  p.pos = 27; E.applyEffects(st, BOARD[26].b[1].e); assert.equal(p.pos, 18);
 });
 
 test('no se puede pasar del Referéndum', () => {
@@ -92,23 +93,36 @@ test('no se puede pasar del Referéndum', () => {
   assert.equal(st.players[0].pos, REF);
 });
 
-test('calabozo: entras con jail y sales al moverte', () => {
-  const st = game(); const p = st.players[0];
-  E.applyEffects(st, [{ jail: 1 }]);
-  assert.equal(p.pos, JAIL); assert.equal(p.jail, true);
-  E.applyEffects(st, [{ mv: 2 }]);
-  assert.equal(p.jail, false);
+test('gobierno: se pierde si te echan de la 39', () => {
+  const st = game(); const p = st.players[0]; p.pos = REF;
+  E.applyEffects(st, [{ gov: 1 }], st.players[1]); assert.equal(p.gov, true);
+  E.applyEffects(st, [{ mv: -2 }]); assert.equal(p.gov, false);
 });
 
-test('pozo: te quedas hasta que otro cae y te releva', () => {
-  const st = game(); const [a, b, c] = st.players;
-  E.applyEffects(st, [{ pozo: 1 }]);
-  assert.equal(a.pozo, true);
-  E.nextTurn(st); assert.equal(E.current(st), b);
-  E.nextTurn(st); assert.equal(E.current(st), c);
-  E.nextTurn(st); assert.equal(E.current(st), b, 'se salta al que está en el pozo');
-  E.applyEffects(st, [{ pozo: 1 }]);
-  assert.equal(a.pozo, false); assert.equal(b.pozo, true);
+test('contar aciertos: suma lo que se bebe y lo que se reparte', () => {
+  const ibex = TRAPS.elisa.find(t => t.s === 'El IBEX').b[0].count;
+  assert.deepEqual(E.countEffects(ibex, 5), { e: [{ drink: 6 }], deal: 10 });
+  assert.deepEqual(E.countEffects(ibex, 7), { e: [], deal: 14 });
+  assert.equal(E.countEffects(ibex, 0).e[0].drink, 21);
+});
+
+test('efecto por rondas: dura las rondas indicadas y el botón «pillado» apunta a su dueño', () => {
+  const st = game(); const [a, b] = st.players;
+  E.applyEffects(st, [{ who: 'p:' + b.id, note: '{self} y {picked}', rounds: 2, caught: { l: 'x', e: [{ drink: 3 }, { drink: 3, who: 'picked' }] } }], a);
+  assert.equal(st.notes[0].txt, 'J1 y J0');
+  E.applyEffects(st, st.notes[0].caught.e); assert.equal(a.tragos, 3); assert.equal(b.tragos, 3);
+  E.nextTurn(st); assert.equal(st.notes.length, 1);                                        // turno 1 de b
+  E.nextTurn(st); E.nextTurn(st); E.nextTurn(st); assert.equal(st.notes.length, 0);         // turno 2 de b
+});
+
+test('puertas giratorias: apunta a quien va en cabeza y dura diez minutos', () => {
+  const st = game(); st.players[2].pos = 20; st.players[1].pos = 4; st.players[0].pos = 8;
+  E.applyEffects(st, BOARD[7].b[0].e);
+  assert.match(st.notes[0].txt, /J2 bebe 1 cada vez que beba J1/);
+  E.applyEffects(st, st.notes[0].caught.e); assert.equal(st.players[2].tragos, 1);
+  for (let i = 0; i < 9; i++) E.nextTurn(st);
+  assert.equal(st.notes.length, 1); st.notes[0].until = Date.now() - 1;
+  E.nextTurn(st); assert.equal(st.notes.length, 0);
 });
 
 test('perder turno se consume una sola vez', () => {
@@ -154,8 +168,14 @@ test('cuestionario: nunca repite personaje y todos los perfiles tienen ejes vál
   QUESTIONS.forEach(q => q.opts.forEach(o => Object.keys(o.v).forEach(k => assert.ok(['E', 'T', 'C', 'S'].includes(k)))));
 });
 
-test('ganar el Referéndum lleva a la Coronación', () => {
-  const st = game(); st.players[0].pos = REF;
-  const ctx = E.applyEffects(st, BOARD[REF - 1].b[0].e);
-  assert.equal(ctx.win, st.players[0]); assert.equal(st.players[0].pos, SIZE);
+test('Referéndum final: la partida acaba tanto si la mesa dice que sí como si dice que no', () => {
+  for (const [i, libre] of [[0, true], [1, false]]) {
+    const st = game(); st.players[0].pos = SIZE;
+    const ctx = E.applyEffects(st, BOARD[SIZE - 1].b[i].e);
+    assert.equal(ctx.win, st.players[0]); assert.equal(st.libre, libre);
+  }
+});
+
+test('textos cortos: se leen de un tirón en voz alta', () => {
+  [...BOARD, ...Object.values(TRAPS).flat()].forEach(c => { if (c.x) assert.ok(c.x.split(/\s+/).length <= 66, c.s + ': ' + c.x.split(/\s+/).length + ' palabras'); });
 });
