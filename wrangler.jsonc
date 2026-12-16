@@ -3,6 +3,9 @@
   "name": "soria-nacion",
   "main": "worker/index.js",
   "compatibility_date": "2026-06-18",
+  // Dirección pública. www redirige aquí (wrangler.www.jsonc).
+  "routes": [{ "pattern": "sorianacion.com", "custom_domain": true }],
+  "workers_dev": true, // la dirección antigua (*.workers.dev) sigue viva: hay invitaciones enviadas con ella
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",

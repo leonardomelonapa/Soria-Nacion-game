@@ -22,7 +22,7 @@ import { SITE } from '../public/js/site-config.js';
 
 const DB = 'soria-nacion';
 // Dirección pública del juego. Cámbiala si usas un dominio propio.
-const SITE_URL = process.env.SITE_URL || 'https://soria-nacion.leo2231999.workers.dev';
+const SITE_URL = process.env.SITE_URL || 'https://sorianacion.com';
 
 const args = process.argv.slice(2);
 const cmd = args.shift();

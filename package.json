@@ -8,6 +8,7 @@
     "start": "node scripts/serve.js",
     "dev": "wrangler d1 migrations apply soria-nacion --local && wrangler dev",
     "deploy": "wrangler d1 migrations apply soria-nacion --remote && wrangler deploy",
+    "deploy:www": "wrangler deploy -c wrangler.www.jsonc",
     "test": "node --test test/*.test.js",
     "invitar": "node scripts/admin.js invitar",
     "solicitudes": "node scripts/admin.js solicitudes",

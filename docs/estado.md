@@ -18,11 +18,12 @@ Beta privada navideña: 50 personas (unas 10–12 mesas) por invitación manual 
 ## Pendiente
 
 - [x] Datos reales en `public/js/site-config.js`: cuenta de TikTok, correo de contacto y responsable.
-- [x] Base de datos D1 (datos en la UE) creada y web publicada en https://soria-nacion.leo2231999.workers.dev.
+- [x] Base de datos D1 (datos en la UE) creada y web publicada en https://sorianacion.com (la dirección antigua *.workers.dev sigue funcionando).
 - [ ] Mezclar la PR #1 en `main` cuando esté revisada.
 - [x] Intención de pago: se pregunta en la encuesta del final (sustituye al botón en «Revancha»).
 - [x] Encuesta y petición de invitación por correo publicadas (migración 0002 aplicada).
-- [ ] Dominio propio (opcional para la beta; necesario para enviar las invitaciones automáticamente en vez de desde Gmail).
+- [x] Dominio propio: sorianacion.com, conectado el 16-12-2026.
+- [ ] Correo propio (p. ej. hola@sorianacion.com) y envío automático de invitaciones.
 - [ ] Revisión legal de la política de privacidad antes de abrir al público.
 - [ ] Vídeo de presentación (lo graba el fundador; guion en `marketing/plan-tiktok.md`).
 - [ ] Grabar partidas reales para clips.
@@ -38,3 +39,4 @@ Beta privada navideña: 50 personas (unas 10–12 mesas) por invitación manual 
 - 2026-12-16 · Flujo de invitación repasado: el correo lleva enlace al mini test (`/encuesta/?code=…`, funciona en cualquier móvil) y `npm run invitaciones` enseña quién ha jugado y a quién le falta el test. Publicado en la web junto con las casillas nuevas, la encuesta y la petición por correo.
 - 2026-12-16 · Tres carruseles de despiece (`secretos`, `tablero`, `carta`), 21 PNG y textos en `marketing/plan-tiktok.md`. Sin publicar en redes.
 - 2026-12-16 · El carné de Soria.ai pasa a decir «Carné sindical», sin siglas, en el juego y en `secretos-4`.
+- 2026-12-16 · Dominio sorianacion.com conectado (www redirige con `wrangler.www.jsonc`); enlaces de invitación, test y TikTok actualizados. La dirección antigua sigue activa.

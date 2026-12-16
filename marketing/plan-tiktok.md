@@ -18,7 +18,7 @@ Ritmo: 3–4 publicaciones por semana. Toda pieza termina igual: «Beta privada,
 
 Cuando alguien escriba por mensaje directo, responde:
 
-> ¡Genial! Deja aquí tu correo y te mando la invitación: https://soria-nacion.leo2231999.workers.dev/?utm_source=tiktok#invitacion (solo +18)
+> ¡Genial! Deja aquí tu correo y te mando la invitación: https://sorianacion.com/?utm_source=tiktok#invitacion (solo +18)
 
 Así la invitación sale por correo y tienes permiso para escribirle. No hace falta pedir el correo por el chat. El enlace en la biografía de TikTok suele exigir 1.000 seguidores o una cuenta de empresa; hasta entonces, usa el mensaje directo.
 
