@@ -25,5 +25,9 @@
     { "name": "LIM_FORM", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } },
     { "name": "LIM_EVENT", "namespace_id": "1003", "simple": { "limit": 20, "period": 60 } }
   ],
+  // Aviso por correo de cada solicitud de invitación. El binding solo puede escribir a esta dirección
+  // (verificada en Cloudflare > Email Routing > Destination addresses) y envía desde el dominio.
+  "send_email": [{ "name": "AVISOS", "destination_address": "leonardomelonapa@gmail.com" }],
+  "vars": { "AVISOS_TO": "leonardomelonapa@gmail.com" },
   "observability": { "enabled": true }
 }

@@ -14,13 +14,16 @@ const setup = () => {
   // node:sqlite trata ?1 como parámetro con nombre: se pasa a :p1.
   const exec = (how, q, args) => (/\?\d/.test(q) ? db.prepare(q.replace(/\?(\d)/g, ':p$1'))[how](Object.fromEntries(args.map((v, i) => ['p' + (i + 1), v]))) : db.prepare(q)[how](...args));
   const stmt = (q, args = []) => ({ bind: (...a) => stmt(q, a), run: async () => exec('run', q, args), first: async () => exec('get', q, args) ?? null });
-  const env = { DB: { prepare: q => stmt(q) } };
+  const sent = [], waits = [];
+  const env = { DB: { prepare: q => stmt(q) }, AVISOS_TO: 'yo@correo.com', AVISOS: { send: async m => { if (env.failMail) throw Object.assign(new Error('caído'), { code: 'E_X' }); sent.push(m); return { messageId: 'x' }; } } };
+  const ctx = { waitUntil: p => waits.push(p) };
+  const settle = () => Promise.all(waits.splice(0));
   const call = async (path, body, headers = {}) => {
     const r = await worker.fetch(new Request('https://soria.test/api/' + path, { method: 'POST', duplex: 'half',
-      headers: { 'content-type': 'application/json', ...headers }, body: typeof body === 'object' && !(body instanceof ReadableStream) ? JSON.stringify(body) : body }), env);
+      headers: { 'content-type': 'application/json', ...headers }, body: typeof body === 'object' && !(body instanceof ReadableStream) ? JSON.stringify(body) : body }), env, ctx);
     return { status: r.status, ...(await r.json()) };
   };
-  return { db, env, call, all: q => db.prepare(q).all() };
+  return { db, env, call, sent, settle, all: q => db.prepare(q).all() };
 };
 const alta = (email, extra) => ({ email, consent: true, adult: true, ...extra });
 const encuesta = code => ({ code, rating: 5, again: 'si', pay: 'si' });
@@ -90,4 +93,22 @@ test('el límite de peticiones devuelve 429', async () => {
   const { call, env } = setup();
   env.LIM_INVITE = { limit: async () => ({ success: false }) };
   assert.equal((await call('invite', { code: 'SORIA-BUENA' })).status, 429);
+});
+
+test('cada solicitud nueva te avisa por correo, una sola vez', async () => {
+  const { env, call, sent, settle } = setup();
+  await call('waitlist', alta('ana@correo.com', { size: 5, source: 'tiktok' }));
+  await settle();
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to, 'yo@correo.com');
+  assert.match(sent[0].subject, /ana@correo\.com/);
+  assert.match(sent[0].text, /unas 5 personas/);
+  assert.match(sent[0].text, /sin invitación todavía: 1/);
+  await call('waitlist', alta('ana@correo.com')); // repetida: sin aviso
+  await settle();
+  assert.equal(sent.length, 1);
+  env.failMail = true; // si el correo falla, la solicitud se guarda igual
+  assert.equal((await call('waitlist', alta('bea@correo.com'))).status, 200);
+  await settle();
+  assert.equal(sent.length, 1);
 });

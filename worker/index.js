@@ -1,5 +1,5 @@
 // Worker de Soria Nación: sirve la web estática (public/) y una API mínima en /api/*.
-//   POST /api/waitlist  { email, consent, adult, size?, news?, source?, web? }  -> pide invitación / lista de espera
+//   POST /api/waitlist  { email, consent, adult, size?, news?, source?, web? }  -> pide invitación / lista de espera (y te avisa por correo)
 //   POST /api/invite    { code }                                      -> valida una invitación de la beta
 //   POST /api/event     { t, code, data? }                            -> evento de juego, sin nombres
 //   POST /api/feedback  { code, rating, again, pay, laugh?, slow?, confusing? }  -> encuesta del final
@@ -36,7 +36,7 @@ async function readJson(request) {
   } catch { return null; }
 }
 
-async function waitlist(request, env) {
+async function waitlist(request, env, ctx) {
   const b = await readJson(request);
   if (!b) return json({ ok: false, error: 'Petición no válida' }, 400);
   if (b.web) return json({ ok: true }); // trampa anti-bots: campo oculto relleno
@@ -46,6 +46,7 @@ async function waitlist(request, env) {
   const size = Number.isInteger(b.size) && b.size > 0 && b.size <= 30 ? b.size : null;
   const source = typeof b.source === 'string' ? b.source.replace(/[^\w-]/g, '').slice(0, 40) || null : null;
   const news = b.news === true ? 1 : 0;
+  const isNew = !(await env.DB.prepare('SELECT 1 FROM waitlist WHERE email = ?').bind(email).first());
   await env.DB.prepare(
     // Si el correo ya estaba, no se pisa lo guardado: cualquiera podría escribir el correo de otra persona.
     `INSERT INTO waitlist (email, size, source, news, consent, news_at) VALUES (?1, ?2, ?3, ?4, ?5, CASE WHEN ?4 = 1 THEN datetime('now') END)
@@ -53,7 +54,45 @@ async function waitlist(request, env) {
        news_at = COALESCE(news_at, excluded.news_at), consent = COALESCE(consent, excluded.consent),
        source = CASE WHEN source = 'encuesta' THEN excluded.source ELSE source END`
   ).bind(email, size, source, news, CONSENT).run();
+  // Aviso al fundador solo con solicitudes nuevas; se envía después de responder para no hacer esperar.
+  if (isNew && ctx) ctx.waitUntil(notifyRequest(env, { email, size, source, news }));
   return json({ ok: true }); // misma respuesta si ya estaba apuntado: no revelamos qué correos existen
+}
+
+/**
+ * Correo de aviso por cada solicitud nueva (binding AVISOS, que solo puede escribir a la dirección
+ * fijada en wrangler.jsonc). Si falla, la solicitud ya está guardada: solo se apunta el error.
+ */
+async function notifyRequest(env, { email, size, source, news }) {
+  if (!env.AVISOS) return;
+  try {
+    const total = (await env.DB.prepare('SELECT count(*) AS n FROM waitlist').first())?.n ?? '?';
+    const pending = (await env.DB.prepare(
+      "SELECT count(*) AS n FROM waitlist w WHERE COALESCE(source, '') <> 'encuesta' AND NOT EXISTS (SELECT 1 FROM invites i WHERE i.email = w.email COLLATE NOCASE)"
+    ).first())?.n ?? '?';
+    const lines = [
+      'Alguien ha pedido invitación en sorianacion.com.',
+      '',
+      'Correo: ' + email,
+      'Grupo: ' + (size ? 'unas ' + size + ' personas' : 'sin indicar'),
+      'Viene de: ' + (source || 'la web'),
+      'Quiere novedades: ' + (news ? 'sí' : 'no'),
+      '',
+      'Apuntados en total: ' + total + ' · sin invitación todavía: ' + pending,
+      '',
+      'Para invitar, en la terminal del proyecto:',
+      '  npm run solicitudes',
+      '  npm run invitar -- ' + email,
+    ];
+    await env.AVISOS.send({
+      from: { email: 'avisos@sorianacion.com', name: 'Soria Nación' },
+      to: env.AVISOS_TO,
+      subject: 'Nueva solicitud de invitación: ' + email,
+      text: lines.join('\n'),
+    });
+  } catch (err) {
+    console.error('aviso no enviado', err && err.code, err && err.message);
+  }
 }
 
 async function invite(request, env) {
@@ -121,7 +160,7 @@ function ownPage(request) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) {
       if (request.method !== 'POST') return json({ ok: false, error: 'Método no permitido' }, 405);
@@ -134,7 +173,7 @@ export default {
         if (env[limiter] && !(await env[limiter].limit({ key: url.pathname + ' ' + ip })).success) {
           return json({ ok: false, error: 'Demasiados intentos seguidos. Espera un minuto y vuelve a probar.' }, 429);
         }
-        return await handler(request, env);
+        return await handler(request, env, ctx);
       } catch (err) {
         console.error(err);
         return json({ ok: false, error: 'Algo ha fallado. Inténtalo de nuevo.' }, 500);
