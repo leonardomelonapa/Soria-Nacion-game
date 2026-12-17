@@ -112,3 +112,14 @@ test('cada solicitud nueva te avisa por correo, una sola vez', async () => {
   await settle();
   assert.equal(sent.length, 1);
 });
+
+test('encuesta: cuánto pagarían, en euros o «no lo sé»; las páginas antiguas siguen valiendo', async () => {
+  const { call, all } = setup();
+  const base = { code: 'SORIA-BUENA', rating: 4, again: 'si' };
+  assert.equal((await call('feedback', { ...base, amount: 4.5 })).status, 200);
+  assert.equal((await call('feedback', { ...base, code: 'SORIA-OTRA', amount: null })).status, 200);
+  assert.equal((await call('feedback', { ...base, code: 'SORIA-OTRA', pay: 'menos' })).status, 200);
+  for (const bad of [{ amount: -1 }, { amount: 9999 }, { amount: '5' }, {}]) assert.equal((await call('feedback', { ...base, ...bad })).status, 400, JSON.stringify(bad));
+  const rows = all('SELECT pay, amount_cents FROM feedback ORDER BY id').map(r => [r.pay, r.amount_cents]);
+  assert.deepEqual(rows, [['cifra', 450], ['nose', null], ['menos', null]]);
+});

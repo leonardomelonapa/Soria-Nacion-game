@@ -54,7 +54,7 @@ const safe = s => String(s ?? '').replace(/[\p{Cc}\p{Cf}]+/gu, ' ');
 /** Celda de CSV: con un apóstrofo delante, la hoja de cálculo no la ejecuta como fórmula. */
 const cell = v => `"${safe(v).replace(/^(?=[\s]*[=+\-@])/, "'").replace(/"/g, '""')}"`;
 const FIN = { si: 'sí', quiza: 'quizá', menos: 'si costara menos', no: 'no', nunca: 'nunca', principio: 'al principio', mitad: 'a mitad', final: 'al final' };
-const count = (rows, key) => rows.reduce((o, r) => { const k = FIN[r[key]] || 'sin responder'; o[k] = (o[k] || 0) + 1; return o; }, {});
+const count = (rows, key) => rows.reduce((o, r) => { const k = FIN[r[key]] || r[key] || 'sin responder'; o[k] = (o[k] || 0) + 1; return o; }, {});
 
 /** Muestra el correo de invitación y abre Gmail con el borrador relleno. No envía nada. */
 function mailInvite(email, code, uses) {
@@ -85,7 +85,15 @@ switch (cmd) {
     if (!rows.length) { console.log('Aún no hay respuestas.'); break; }
     console.log(`${rows.length} respuestas. Nota media: ${(rows.reduce((n, r) => n + r.rating, 0) / rows.length).toFixed(1)} de 5`);
     console.log('¿Volverían a jugar?', count(rows, 'again'));
-    console.log('¿Pagarían 5,99 €?', count(rows, 'pay'));
+    const nuevas = rows.filter(r => r.pay === 'cifra' || r.pay === 'nose'), viejas = rows.filter(r => !nuevas.includes(r));
+    const euros = nuevas.filter(r => r.pay === 'cifra').map(r => r.amount_cents / 100).sort((x, y) => x - y);
+    if (nuevas.length) {
+      const media = euros.length ? (euros.reduce((n, x) => n + x, 0) / euros.length).toFixed(2) : '-';
+      const mediana = euros.length ? euros[Math.floor(euros.length / 2)].toFixed(2) : '-';
+      const tramo = x => x === 0 ? '0 €' : x < 3 ? 'menos de 3 €' : x < 6 ? '3–6 €' : x < 10 ? '6–10 €' : '10 € o más';
+      console.log(`¿Cuánto pagarían por la versión completa? ${euros.length} con cifra (media ${media} €, mediana ${mediana} €) y ${nuevas.length - euros.length} «no lo sé».`, count(euros.map(x => ({ t: tramo(x) })), 't'));
+    }
+    if (viejas.length) console.log('Respuestas antiguas, ¿pagarían 5,99 €?', count(viejas, 'pay'));
     console.log('¿Cuándo se hizo pesado?', count(rows, 'slow'));
     rows.forEach(r => console.log(`\n${r.created_at} · ${r.label || r.code} · ${r.rating}/5\n  Más risas: ${safe(r.laugh) || '-'}\n  No se entendió: ${safe(r.confusing) || '-'}`));
     break;

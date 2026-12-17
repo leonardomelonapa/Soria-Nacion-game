@@ -10,6 +10,9 @@ const esc = s => String(s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;',
 
 export const SUBJECT = 'Tu invitación a Soria Nación 🗳️';
 export const FIRMA = 'Just for fun · hecho con amor';
+const host = site => site.replace(/^https?:\/\//, '');
+/** Recompensa por compartir: foto jugando + mención + enlace = próximas versiones abiertas. */
+export const shareOffer = site => `Si subís una foto jugando a redes, nos mencionáis (${SITE.tiktok}) y ponéis el enlace a ${host(site)}, tendréis abiertas las próximas versiones.`;
 
 /** Enlaces de una invitación. */
 export const links = (site, code) => ({ play: `${site}/jugar/?code=${code}`, test: `${site}/encuesta/?code=${code}`, privacy: `${site}/privacidad` });
@@ -28,6 +31,8 @@ Reúne a tu gente (de 2 a 10, unos 45 minutos) y jugad con un solo móvil.
 
 ¿Ya habéis jugado? Contadnos qué tal en este mini test de un minuto (la app también os lo enseña al acabar):
 ${l.test}
+
+¿Una foto para redes? ${shareOffer(site)}
 
 Solo para mayores de 18. Bebed con cabeza.
 
@@ -89,6 +94,12 @@ export function invitationHtml({ site, code, uses }) {
       <tr><td style="padding:14px 18px;font:15px/1.45 ${FONT};color:${C.ink};">
         <b>¿Ya habéis jugado?</b> Contadnos qué tal en un minuto (la app también os lo enseña al acabar):
         <a href="${l.test}" style="color:${C.ink};font-weight:700;">hacer el mini test</a>.
+      </td></tr>
+    </table>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px 0;background:${C.purl};border:3px solid ${C.ink};border-radius:12px;">
+      <tr><td style="padding:14px 18px;font:15px/1.45 ${FONT};color:${C.ink};">
+        <b>📸 ¿Una foto para redes?</b> ${esc(shareOffer(site))}
       </td></tr>
     </table>
 

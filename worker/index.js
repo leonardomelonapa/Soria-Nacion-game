@@ -2,7 +2,7 @@
 //   POST /api/waitlist  { email, consent, adult, size?, news?, source?, web? }  -> pide invitación / lista de espera (y te avisa por correo)
 //   POST /api/invite    { code }                                      -> valida una invitación de la beta
 //   POST /api/event     { t, code, data? }                            -> evento de juego, sin nombres
-//   POST /api/feedback  { code, rating, again, pay, laugh?, slow?, confusing? }  -> encuesta del final
+//   POST /api/feedback  { code, rating, again, amount|null, laugh?, slow?, confusing? }  -> encuesta del final
 // Los datos viven en D1 (binding DB). Ver migrations/.
 
 const json = (body, status = 200) =>
@@ -18,7 +18,10 @@ const CODE = /^[A-Z0-9-]{4,24}$/;
 const EVENT_TYPES = new Set(['start', 'end']);
 const SLOW = new Set(['nunca', 'principio', 'mitad', 'final']);
 const AGAIN = new Set(['si', 'quiza', 'no']);
-const PAY = new Set(['si', 'menos', 'no']);
+const PAY = new Set(['si', 'menos', 'no']); // respuestas antiguas, cuando se preguntaba por 5,99 €
+const MAX_AMOUNT = 500; // euros: más que eso es una broma
+/** Cuánto pagarían: número de euros (0–500, con céntimos) o null si no lo saben. */
+const amountOf = v => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= MAX_AMOUNT ? Math.round(v * 100) : undefined);
 const text = (v, max) => (typeof v === 'string' && v.trim().slice(0, max)) || null;
 
 async function readJson(request) {
@@ -128,15 +131,18 @@ async function feedback(request, env) {
   const b = await readJson(request);
   if (!b) return json({ ok: false, error: 'Petición no válida' }, 400);
   const code = typeof b.code === 'string' ? b.code.trim().toUpperCase() : '';
-  if (!Number.isInteger(b.rating) || b.rating < 1 || b.rating > 5 || !AGAIN.has(b.again) || !PAY.has(b.pay)) {
+  // Nueva pregunta: amount (euros o null = no lo sé). Se aceptan también páginas antiguas en caché con pay.
+  const cents = b.amount === null ? null : amountOf(b.amount);
+  const pay = 'amount' in b ? (cents === undefined ? undefined : cents === null ? 'nose' : 'cifra') : (PAY.has(b.pay) ? b.pay : undefined);
+  if (!Number.isInteger(b.rating) || b.rating < 1 || b.rating > 5 || !AGAIN.has(b.again) || !pay) {
     return json({ ok: false, error: 'Falta alguna respuesta' }, 400);
   }
   // Solo opinan mesas con invitación: así la encuesta no se llena de basura.
   const row = CODE.test(code) && await env.DB.prepare(
-    `INSERT INTO feedback (code, rating, laugh, slow, confusing, again, pay)
-     SELECT code, ?1, ?2, ?3, ?4, ?5, ?6 FROM invites
+    `INSERT INTO feedback (code, rating, laugh, slow, confusing, again, pay, amount_cents)
+     SELECT code, ?1, ?2, ?3, ?4, ?5, ?6, ?8 FROM invites
      WHERE code = ?7 AND revoked = 0 AND (SELECT count(*) FROM feedback WHERE code = ?7) < max_uses RETURNING id`
-  ).bind(b.rating, text(b.laugh, 300), SLOW.has(b.slow) ? b.slow : null, text(b.confusing, 300), b.again, b.pay, code).first();
+  ).bind(b.rating, text(b.laugh, 300), SLOW.has(b.slow) ? b.slow : null, text(b.confusing, 300), b.again, pay, code, cents ?? null).first();
   if (!row && CODE.test(code) && await env.DB.prepare('SELECT 1 FROM invites WHERE code = ? AND revoked = 0').bind(code).first()) {
     return json({ ok: false, error: 'Ya tenemos todas las respuestas de vuestra mesa. ¡Gracias!' }, 403);
   }

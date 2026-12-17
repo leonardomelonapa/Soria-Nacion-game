@@ -15,6 +15,8 @@ test('la invitación lleva código, enlaces, usos y la firma', () => {
     assert.ok(out.includes(`${site}/privacidad`));
     assert.match(out, /5 móviles/);
     assert.match(out, /mayores de 18/);
+    assert.match(out, /foto jugando/);
+    assert.ok(out.includes('@sorianaciongame') && out.includes('sorianacion.com, tendréis abiertas las próximas versiones'));
   }
   assert.ok(text.includes(FIRMA));
   assert.ok(html.includes(`alt="${FIRMA}"`), 'la firma tiene texto alternativo por si no cargan las imágenes');

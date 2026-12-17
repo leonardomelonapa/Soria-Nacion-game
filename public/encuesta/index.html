@@ -29,6 +29,11 @@
   .ends{display:flex;justify-content:space-between;margin-top:6px;font-size:14px;color:var(--ink2)}
   textarea,input[type=email]{display:block;width:100%;padding:.6em .8em;font:600 17px/1.4 var(--frame);color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:10px}
   textarea{min-height:84px;resize:vertical}
+  .hint{margin:0 0 12px;font-size:16px;color:var(--ink2)}
+  .money{display:flex;align-items:center;gap:10px;max-width:280px}
+  .money input{flex:1;min-width:0;padding:.6em .8em;font:700 20px/1.2 var(--frame);color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:10px}
+  .money span{font-weight:900;font-size:24px}
+  .money input:disabled{opacity:.45}
   .opt{font-weight:600;font-size:15px;color:var(--ink2)}
   .chk{display:flex;gap:10px;align-items:flex-start;font-size:15px;margin-top:12px}
   .chk input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--ink)}
@@ -65,12 +70,11 @@
           <label><input type="radio" name="again" value="quiza"><span>Quizá</span></label>
           <label><input type="radio" name="again" value="no"><span>No</span></label>
         </div></fieldset>
-      <fieldset><legend>¿Pagaríais 5,99 € una sola vez para jugar siempre que queráis?</legend>
-        <div class="opts">
-          <label><input type="radio" name="pay" value="si"><span>Sí</span></label>
-          <label><input type="radio" name="pay" value="menos"><span>Si costara menos</span></label>
-          <label><input type="radio" name="pay" value="no"><span>No</span></label>
-        </div></fieldset>
+      <fieldset><legend>¿Cuánto pagaríais por la versión completa?</legend>
+        <p class="hint">Estamos preparando una versión mucho más variada, no solo de política: con más temas y que podréis personalizar. Nos gustaría recaudar algo para sacarla adelante, y <b>el 10 % de lo recaudado iría a organizaciones que ayudan a personas con adicciones</b>.</p>
+        <div class="money"><input type="number" id="amount" inputmode="decimal" min="0" max="500" step="0.5" placeholder="Cantidad" aria-describedby="amount-help"><span aria-hidden="true">€</span></div>
+        <p class="opt" id="amount-help">Lo que pondría una persona para que juegue toda la mesa. Si no pagaríais nada, poned 0.</p>
+        <label class="chk"><input type="checkbox" id="nose"><span>No lo sé</span></label></fieldset>
       <div><label class="q" for="email">¿Te avisamos de las novedades? <span class="opt">(opcional)</span></label>
         <input type="email" id="email" autocomplete="email" placeholder="tu@correo.com">
         <label class="chk"><input type="checkbox" id="consent"><span>Tengo 18 años o más, acepto la <a href="/privacidad" target="_blank">política de privacidad</a> y quiero recibir novedades de Soria Nación. El correo se guarda aparte de las respuestas.</span></label></div>
@@ -103,6 +107,7 @@ if (linkCode && !store.get('sn-acceso')) { // viene del correo en otro móvil: a
   document.querySelectorAll('.back').forEach(a => { a.href = '/jugar/?code=' + encodeURIComponent(linkCode); a.textContent = 'Ir al juego'; });
   document.querySelector('.home').hidden = true;
 }
+$('nose').addEventListener('change', e => { $('amount').disabled = e.target.checked; if (e.target.checked) $('amount').value = ''; });
 let sent = false; // si falla solo el correo, no se repite la encuesta
 $('f').addEventListener('submit', async e => {
   e.preventDefault();
@@ -110,13 +115,16 @@ $('f').addEventListener('submit', async e => {
   $('err').hidden = true;
   const v = Object.fromEntries(new FormData($('f')));
   const email = $('email').value.trim();
-  if (!v.rating || !v.again || !v.pay) return fail('Faltan por contestar: ' + [!v.rating && 'la nota', !v.again && 'si volveríais a jugar', !v.pay && 'si pagaríais'].filter(Boolean).join(', ') + '.');
+  const raw = $('amount').value.trim().replace(',', '.'), unknown = $('nose').checked;
+  const amount = unknown ? null : raw === '' ? undefined : Number(raw);
+  if (!v.rating || !v.again || amount === undefined) return fail('Faltan por contestar: ' + [!v.rating && 'la nota', !v.again && 'si volveríais a jugar', amount === undefined && 'cuánto pagaríais (o marca «No lo sé»)'].filter(Boolean).join(', ') + '.');
+  if (amount !== null && !(amount >= 0 && amount <= 500)) return fail('Pon una cantidad entre 0 y 500 €, o marca «No lo sé».');
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail('Revisa el correo, parece que falta algo.');
   if (email && !$('consent').checked) return fail('Para apuntar tu correo, marca la casilla. Si no, déjalo vacío.');
   $('send').disabled = true; $('send').textContent = 'Enviando…';
   try {
     if (!sent) {
-      await post('/api/feedback', { code, rating: Number(v.rating), again: v.again, pay: v.pay, slow: v.slow, laugh: $('laugh').value, confusing: $('confusing').value });
+      await post('/api/feedback', { code, rating: Number(v.rating), again: v.again, amount, slow: v.slow, laugh: $('laugh').value, confusing: $('confusing').value });
       sent = true; store.set('sn-encuesta', '1');
     }
     if (email) await post('/api/waitlist', { email, source: 'encuesta', news: true, consent: true, adult: true });
