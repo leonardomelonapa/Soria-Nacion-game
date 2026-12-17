@@ -45,9 +45,11 @@ Te escribo porque pediste invitación. Si quieres que borre tus datos, responde 
 
 const step = (n, title, text) => `
 <tr><td style="padding:0 0 14px 0;">
-  <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-    <td valign="top" style="padding:2px 14px 0 0;">
-      <div style="width:30px;height:30px;line-height:31px;text-align:center;border:3px solid ${C.ink};border-radius:50%;background:${C.ochre};font:700 17px ${FONT};color:${C.ink};">${n}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed;"><tr>
+    <td width="54" valign="top" style="width:54px;min-width:54px;padding:2px 0 0 0;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td width="34" height="34" align="center" valign="middle" style="width:34px;height:34px;padding:0;border:3px solid ${C.ink};border-radius:50%;background:${C.ochre};font:700 17px/1 ${FONT};color:${C.ink};text-align:center;vertical-align:middle;mso-line-height-rule:exactly;">${n}</td>
+      </tr></table>
     </td>
     <td valign="top" style="font:16px/1.45 ${FONT};color:${C.ink};"><b>${title}</b><br>${text}</td>
   </tr></table>
