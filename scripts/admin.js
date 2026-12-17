@@ -21,6 +21,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { SITE } from '../public/js/site-config.js';
+import { SUBJECT, invitationText, sendPage } from './invitacion.js';
 
 const DB = 'soria-nacion';
 // Dirección pública del juego. Cámbiala si usas un dominio propio.
@@ -56,35 +57,17 @@ const count = (rows, key) => rows.reduce((o, r) => { const k = FIN[r[key]] || 's
 
 /** Muestra el correo de invitación y abre Gmail con el borrador relleno. No envía nada. */
 function mailInvite(email, code, uses) {
-  const subject = 'Tu invitación a Soria Nación 🗳️';
-  const body = `¡Hola!
-
-Ya tienes invitación a la beta privada de Soria Nación, el juego en el que tu mesa te pone al frente del partido que menos te pega.
-
-Entra aquí: ${site}/jugar/?code=${code}
-Tu código: ${code} (sirve para ${uses} móviles de tu mesa)
-
-Reúne a tu gente (de 2 a 10, unos 45 minutos) y jugad con un solo móvil.
-
-¿Ya habéis jugado? Contadnos qué tal en este mini test de un minuto (la app también os lo enseña al acabar):
-${site}/encuesta/?code=${code}
-
-Solo para mayores de 18. Bebed con cabeza.
-
-${SITE.responsable}
-Soria Nación · TikTok ${SITE.tiktok}
-
-Te escribo porque pediste invitación. Si quieres que borre tus datos, responde a este correo. Privacidad: ${site}/privacidad`;
-  const url = 'https://mail.google.com/mail/?' + Object.entries({ authuser: SITE.contacto, view: 'cm', fs: '1', to: email, su: subject, body })
+  // Gmail con destinatario y asunto; el cuerpo (con diseño) se pega desde la página local.
+  const gmailUrl = 'https://mail.google.com/mail/?' + Object.entries({ authuser: SITE.contacto, view: 'cm', fs: '1', to: email, su: SUBJECT })
     .map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
-  console.log(`\nPara: ${email}\nAsunto: ${subject}\n\n${body}\n`);
+  console.log(`\nPara: ${email}\nAsunto: ${SUBJECT}\n\n${invitationText({ site, code, uses })}\n`);
   if (args.includes('--no-abrir')) return;
-  // Windows corta los enlaces de más de ~2.000 caracteres: se abre una página local que salta a Gmail.
-  writeFileSync(JUMP, `<!DOCTYPE html><meta charset="utf-8"><title>Abriendo Gmail…</title><script>location.replace(${JSON.stringify(url)})</script>`);
+  writeFileSync(JUMP, sendPage({ site, code, uses, email, gmailUrl }));
   const page = pathToFileURL(JUMP).href;
   const open = { win32: ['rundll32', ['url.dll,FileProtocolHandler', page]], darwin: ['open', [page]] }[process.platform] || ['xdg-open', [page]];
   const r = spawnSync(open[0], open[1]);
-  console.log(r.error ? `No he podido abrir el navegador. Abre este enlace:\n${url}` : 'Se ha abierto Gmail con el correo escrito. Revísalo y pulsa Enviar.');
+  console.log(r.error ? `No he podido abrir el navegador. Abre este archivo: ${JUMP}`
+    : 'Se ha abierto la invitación. Pulsa «Copiar y abrir Gmail», pega en el cuerpo del mensaje (Ctrl+V) y envía.');
 }
 const newCode = () => 'SORIA-' + Array.from({ length: 8 }, () => ALPHA[randomInt(ALPHA.length)]).join('');
 
