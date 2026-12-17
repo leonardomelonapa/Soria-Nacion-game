@@ -294,6 +294,12 @@ function setBar(){
   if(S.notes.length && CAM_SCENES[S.scene]) b+=Math.round(Math.max(S.notes[0].caught?48:28,H*0.075));
   barPx=b; APP.style.setProperty('--bar',b+'px');
 }
+/** La barra de abajo crece si su contenido no cabe (móviles pequeños con efectos activos): nunca se corta un botón. */
+function fitBar(){
+  const bar=$('#sn-hud .bar'); if(!bar) return;
+  bar.style.height='auto'; const h=Math.ceil(bar.getBoundingClientRect().height); bar.style.height='';
+  if(h>barPx){ barPx=h; APP.style.setProperty('--bar',h+'px'); lastCam=''; }
+}
 function camTarget(){
   const cam=$('#sn-cam'); const fit={z:1,x:0,y:0};
   if(!cam||S.scene==='overview'||S.scene==='intro'||S.scene==='present'||!cur()) return fit;
@@ -567,6 +573,7 @@ function render(){
   }
   setBar(); updateBoard();
   const hh=hudH(); if(hh!==lastHud){ $('#sn-hud').innerHTML=hh; lastHud=hh; }
+  fitBar();
   const lh=layerH(); if(lh!==lastLayer){ $('#sn-layer').innerHTML=lh; lastLayer=lh; }
   const th=modalH()+(S.over?winH():''); if(th!==lastTop){ $('#sn-top').innerHTML=th; lastTop=th; }
   camApply(true); afterRender(fid);
