@@ -47,7 +47,8 @@ function sql(query) {
 const clean = s => String(s || '').replace(/[^\w@.\-]/g, '').slice(0, 40);
 const ALPHA = 'ACDEFGHJKMNPQRTUVWXY34679'; // sin 0/O, 1/I/L, 2/Z, 5/S ni 8/B: no se confunden al teclearlos
 const MAIL = /^[\w][\w.+-]*@[\w-]+(\.[\w-]+)*\.[a-z]{2,}$/i; // igual que EMAIL en worker/index.js
-const JUMP = join(tmpdir(), 'soria-invitacion.html');
+// Una página por invitación: si se preparan varias seguidas, cada pestaña enseña la suya.
+const JUMP = code => join(tmpdir(), `soria-invitacion-${code}.html`);
 /** Texto escrito por desconocidos: sin caracteres de control, que pueden falsear lo que enseña la terminal. */
 const safe = s => String(s ?? '').replace(/[\p{Cc}\p{Cf}]+/gu, ' ');
 /** Celda de CSV: con un apóstrofo delante, la hoja de cálculo no la ejecuta como fórmula. */
@@ -62,11 +63,12 @@ function mailInvite(email, code, uses) {
     .map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
   console.log(`\nPara: ${email}\nAsunto: ${SUBJECT}\n\n${invitationText({ site, code, uses })}\n`);
   if (args.includes('--no-abrir')) return;
-  writeFileSync(JUMP, sendPage({ site, code, uses, email, gmailUrl }));
-  const page = pathToFileURL(JUMP).href;
+  const file = JUMP(code);
+  writeFileSync(file, sendPage({ site, code, uses, email, gmailUrl }));
+  const page = pathToFileURL(file).href;
   const open = { win32: ['rundll32', ['url.dll,FileProtocolHandler', page]], darwin: ['open', [page]] }[process.platform] || ['xdg-open', [page]];
   const r = spawnSync(open[0], open[1]);
-  console.log(r.error ? `No he podido abrir el navegador. Abre este archivo: ${JUMP}`
+  console.log(r.error ? `No he podido abrir el navegador. Abre este archivo: ${file}`
     : 'Se ha abierto la invitación. Pulsa «Copiar y abrir Gmail», pega en el cuerpo del mensaje (Ctrl+V) y envía.');
 }
 const newCode = () => 'SORIA-' + Array.from({ length: 8 }, () => ALPHA[randomInt(ALPHA.length)]).join('');
@@ -142,7 +144,7 @@ switch (cmd) {
     if (!person && !codes.length) break;
     if (!args.includes('--si')) { console.log(`No se ha borrado nada. Para borrarlo todo, sin vuelta atrás: npm run borrar -- ${email} --si`); break; }
     sql(`DELETE FROM feedback WHERE code IN (${list}); DELETE FROM events WHERE code IN (${list}); DELETE FROM invites WHERE code IN (${list}); DELETE FROM waitlist WHERE email = '${email}'`);
-    rmSync(JUMP, { force: true });
+    codes.forEach(c => rmSync(JUMP(c), { force: true }));
     console.log('Borrado de la base de datos. Borra también los correos que tengas con esa persona en Gmail.');
     break;
   }
