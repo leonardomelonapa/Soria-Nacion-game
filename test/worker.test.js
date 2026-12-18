@@ -123,3 +123,24 @@ test('encuesta: cuánto pagarían, en euros o «no lo sé»; las páginas antigu
   const rows = all('SELECT pay, amount_cents FROM feedback ORDER BY id').map(r => [r.pay, r.amount_cents]);
   assert.deepEqual(rows, [['cifra', 450], ['nose', null], ['menos', null]]);
 });
+
+test('con anti-bots activo, solo entran solicitudes verificadas por Cloudflare', async () => {
+  const { env, call, all } = setup();
+  env.TURNSTILE_SECRET = 'secreto'; env.TURNSTILE_HOSTNAMES = 'sorianacion.com';
+  const real = globalThis.fetch; const sentTokens = [];
+  globalThis.fetch = async (url, init) => {
+    const tok = new URLSearchParams(init.body).get('response'); sentTokens.push(tok);
+    const ok = { bueno: { success: true, action: 'invitacion', hostname: 'sorianacion.com' },
+      otraweb: { success: true, action: 'invitacion', hostname: 'evil.example' },
+      otraaccion: { success: true, action: 'login', hostname: 'sorianacion.com' } }[tok] || { success: false };
+    return new Response(JSON.stringify(ok), { status: 200 });
+  };
+  try {
+    assert.equal((await call('waitlist', alta('sin@correo.com'))).status, 403);
+    for (const tok of ['malo', 'otraweb', 'otraaccion']) assert.equal((await call('waitlist', alta(tok + '@correo.com', { turnstile: tok }))).status, 403, tok);
+    assert.equal((await call('waitlist', alta('ana@correo.com', { turnstile: 'bueno' }))).status, 200);
+    globalThis.fetch = async () => { throw new Error('caído'); };
+    assert.equal((await call('waitlist', alta('bea@correo.com', { turnstile: 'bueno' }))).status, 403, 'si Cloudflare no responde, no entra');
+  } finally { globalThis.fetch = real; }
+  assert.deepEqual(all('SELECT email FROM waitlist').map(r => r.email), ['ana@correo.com']);
+});

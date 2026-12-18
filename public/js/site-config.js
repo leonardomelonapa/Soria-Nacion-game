@@ -5,4 +5,6 @@ export const SITE = {
   contacto: 'leonardomelonapa@gmail.com',   // correo para privacidad y contacto
   responsable: 'Leonardo Melo Napa',        // nombre del responsable del tratamiento (persona o empresa)
   plazasBeta: 50,
+  // Clave pública del widget anti-bots de Cloudflare Turnstile. Vacía = desactivado.
+  turnstileSitekey: '',
 };

@@ -39,6 +39,28 @@ async function readJson(request) {
   } catch { return null; }
 }
 
+/**
+ * Verificación anti-bots (Cloudflare Turnstile). Solo se exige si hay secreto (TURNSTILE_SECRET):
+ * el código debe ser válido, de una de las acciones esperadas y emitido en uno de nuestros dominios.
+ * Si Cloudflare no responde, se rechaza (mejor perder una solicitud que dejar pasar bots).
+ */
+const TS_ACTIONS = new Set(['invitacion', 'novedades']);
+async function humanOk(env, request, token) {
+  if (!env.TURNSTILE_SECRET) return true;
+  const hosts = new Set(String(env.TURNSTILE_HOSTNAMES || '').split(',').map(h => h.trim()).filter(Boolean));
+  if (typeof token !== 'string' || !token || token.length > 2048 || !hosts.size) return false;
+  try {
+    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST', signal: AbortSignal.timeout(10000),
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token, remoteip: request.headers.get('cf-connecting-ip') || '' }),
+    });
+    if (!r.ok) return false;
+    const v = await r.json();
+    return v.success === true && TS_ACTIONS.has(v.action) && hosts.has(v.hostname);
+  } catch { return false; }
+}
+
 async function waitlist(request, env, ctx) {
   const b = await readJson(request);
   if (!b) return json({ ok: false, error: 'Petición no válida' }, 400);
@@ -46,6 +68,7 @@ async function waitlist(request, env, ctx) {
   const email = String(b.email || '').trim().toLowerCase();
   if (email.length > 254 || !EMAIL.test(email)) return json({ ok: false, error: 'Ese correo no parece válido' }, 400);
   if (b.consent !== true || b.adult !== true) return json({ ok: false, error: 'Necesitamos tu consentimiento y que confirmes que tienes 18 años o más' }, 400);
+  if (!(await humanOk(env, request, b.turnstile))) return json({ ok: false, error: 'No hemos podido comprobar que no eres un robot. Recarga la página y vuelve a probar.' }, 403);
   const size = Number.isInteger(b.size) && b.size > 0 && b.size <= 30 ? b.size : null;
   const source = typeof b.source === 'string' ? b.source.replace(/[^\w-]/g, '').slice(0, 40) || null : null;
   const news = b.news === true ? 1 : 0;

@@ -163,6 +163,7 @@
         <label class="chk"><input type="checkbox" id="news"> <span>Quiero recibir también novedades del juego (opcional).</span></label>
         <label class="chk"><input type="checkbox" id="adult" required> <span>Tengo 18 años o más.</span></label>
         <div class="hp" aria-hidden="true"><label>No rellenes esto <input type="text" id="web" tabindex="-1" autocomplete="off"></label></div>
+        <div id="ts"></div>
         <p class="msg err" id="err" role="alert" hidden></p>
         <button class="btn gold" type="submit" id="send">Pedir invitación</button>
       </form>
@@ -222,6 +223,8 @@ document.getElementById('contact').innerHTML = 'Contacto: <a href="mailto:' + SI
 if (location.hash === '#invitacion') document.getElementById('invitacion').scrollIntoView({ behavior: 'instant' });
 
 const $ = id => document.getElementById(id);
+const { mountTurnstile, WAIT_MSG } = await import('/js/turnstile.js');
+const ts = await mountTurnstile($('ts'), 'invitacion');
 const source = new URLSearchParams(location.search).get('utm_source') || (document.referrer.includes('tiktok') ? 'tiktok' : 'web');
 $('wf').addEventListener('submit', async e => {
   e.preventDefault();
@@ -231,11 +234,13 @@ $('wf').addEventListener('submit', async e => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail('Revisa el correo, parece que falta algo.');
   if (!$('consent').checked) return fail('Necesitamos tu permiso para escribirte.');
   if (!$('adult').checked) return fail('Soria Nación es solo para mayores de 18 años.');
+  if (ts.enabled && !ts.token()) return fail(WAIT_MSG);
   $('send').disabled = true; $('send').textContent = 'Enviando…';
   try {
     const size = $('size').value ? Number($('size').value) : undefined;
     const r = await fetch('/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ email, size, source, news: $('news').checked, consent: true, adult: true, web: $('web').value }) });
+      body: JSON.stringify({ email, size, source, news: $('news').checked, consent: true, adult: true, web: $('web').value, turnstile: ts.token() }) });
+    ts.reset();
     const j = await r.json().catch(() => ({}));
     if (r.ok && j.ok) { $('wf').hidden = true; $('lista-txt').hidden = true; $('ok').hidden = false; return; }
     fail(j.error || 'No hemos podido registrar tu solicitud. Inténtalo otra vez.');

@@ -28,6 +28,7 @@
   // Aviso por correo de cada solicitud de invitación. El binding solo puede escribir a esta dirección
   // (verificada en Cloudflare > Email Routing > Destination addresses) y envía desde el dominio.
   "send_email": [{ "name": "AVISOS", "destination_address": "leonardomelonapa@gmail.com" }],
-  "vars": { "AVISOS_TO": "leonardomelonapa@gmail.com" },
+  // TURNSTILE_SECRET va como secreto (wrangler secret put); aquí solo los dominios desde los que se acepta el formulario.
+  "vars": { "AVISOS_TO": "leonardomelonapa@gmail.com", "TURNSTILE_HOSTNAMES": "sorianacion.com,www.sorianacion.com,soria-nacion.leo2231999.workers.dev" },
   "observability": { "enabled": true }
 }
