@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Story · Así llega tu invitación</title>
+<!--
+  Story de Instagram (1080 × 1920): cómo llega la invitación al correo, con un código de ejemplo.
+  El correo es el real (scripts/invitacion.js). App de correo genérica, sin imitar ninguna marca.
+  Zonas seguras de Instagram: ~250 px libres arriba y abajo.
+  Plantilla: marketing/stories/construir.js mete el correo y el avatar y deja la página final en build/.
+  Se exporta con `PORT=8137 npm start` en marcha y: bash marketing/stories/exportar.sh
+-->
+<style>
+  @font-face{font-family:"Archivo";src:url("/fonts/archivo.woff2") format("woff2");font-weight:100 900}
+  @font-face{font-family:"Permanent Marker";src:url("/fonts/permanent-marker.woff2") format("woff2")}
+  @font-face{font-family:"Rubik Scribble";src:url("/fonts/rubik-scribble.woff2") format("woff2")}
+  :root{--paper:#E3E3DC;--sheet:#F8F7F2;--ink:#161616;--ink2:#4A4A44;--pur:#B98AD6;--purl:#DCC6EC;--red:#EF4B45;--ochre:#D9A93E;--note:#F4E48E}
+  html,body{margin:0;width:1080px;height:1920px;overflow:hidden}
+  .story{position:relative;width:1080px;height:1920px;box-sizing:border-box;padding:250px 80px 250px;display:flex;flex-direction:column;align-items:center;gap:34px;
+    background:var(--paper) radial-gradient(rgba(22,22,22,.05) 1px,transparent 1.4px) 0 0/7px 7px;color:var(--ink);font-family:"Archivo",Arial,sans-serif}
+  .eyebrow{align-self:flex-start;font-weight:800;text-transform:uppercase;letter-spacing:.14em;font-size:30px;color:var(--ink2)}
+  h1{align-self:flex-start;margin:-14px 0 0;font-weight:900;text-transform:uppercase;font-size:88px;line-height:.92;letter-spacing:-.02em}
+  h1 em{font-style:normal;background:linear-gradient(transparent 58%,var(--purl) 58%,var(--purl) 92%,transparent 92%)}
+  .phone{position:relative;width:620px;height:1060px;border:14px solid var(--ink);border-radius:70px;background:#fff;box-shadow:12px 14px 0 rgba(22,22,22,.9);overflow:hidden;transform:rotate(-1.5deg);flex:none}
+  .phone::before{content:"";position:absolute;left:50%;top:12px;width:130px;height:22px;margin-left:-65px;border-radius:14px;background:#000;z-index:3}
+  .status{height:58px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 40px 6px;font:700 22px Arial,sans-serif;color:#111}
+  .mailbar{display:flex;align-items:center;gap:14px;padding:12px 26px;border-bottom:1px solid #e4e4e4;font:600 22px Arial,sans-serif;color:#333}
+  .mailbar .back{font-size:34px;line-height:1}
+  .subject{padding:18px 26px 6px;font:700 30px/1.2 Arial,sans-serif;color:#111}
+  .from{display:flex;align-items:center;gap:16px;padding:10px 26px 16px}
+  .from img{width:62px;height:62px;border-radius:50%;border:2px solid #111;background:var(--paper)}
+  .from b{display:block;font:700 22px Arial,sans-serif;color:#111}.from span{font:20px Arial,sans-serif;color:#666}
+  .body{position:absolute;left:0;right:0;top:282px;bottom:0;overflow:hidden}
+  .body .scale{width:600px;transform:scale(.98);transform-origin:0 0}
+  .sticker{position:absolute;right:34px;top:1300px;padding:14px 22px;background:var(--note);border:5px solid var(--ink);font:400 38px/1 "Permanent Marker",cursive;transform:rotate(7deg);box-shadow:6px 8px 0 var(--ink);z-index:5}
+  .cta{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:6px}
+  .cta b{font:400 54px/1 "Permanent Marker",cursive}
+  .cta span{font-weight:800;font-size:30px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2)}
+</style>
+</head>
+<body>
+<div class="story">
+  <div class="eyebrow">Beta privada · Soria Nación</div>
+  <h1>Así llega tu <em>invitación</em></h1>
+  <div class="phone">
+    <div class="status"><span>21:30</span><span>● ● ▮</span></div>
+    <div class="mailbar"><span class="back">‹</span><span>Recibidos</span></div>
+    <div class="subject">Tu invitación a Soria Nación 🗳️</div>
+    <div class="from"><img src="AVATAR" alt=""><div><b>Leonardo · Soria Nación</b><span>para mí · ahora</span></div></div>
+    <div class="body"><div class="scale"><!--CORREO--></div></div>
+  </div>
+  <div class="sticker">Código de ejemplo</div>
+  <div class="cta"><b>Pídela en sorianacion.com</b><span>Solo +18 · 50 plazas</span></div>
+</div>
+</body>
+</html>
