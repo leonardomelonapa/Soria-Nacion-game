@@ -1,6 +1,6 @@
 // Motor de reglas de Soria Nación. Sin DOM: todo opera sobre un objeto `state`
 // { players:[], cur:0, notes:[], traps:{} } y se puede testear con `node --test`.
-import { SIZE, REF, TRAP_SQUARES } from './data/board.js';
+import { BOARD, SIZE, REF, TRAP_SQUARES } from './data/board.js';
 
 export const clampPos = n => Math.max(1, Math.min(REF, n));
 export const plural = (n, s, p) => n + ' ' + (n === 1 ? s : p);
@@ -13,7 +13,7 @@ export function shuffle(a, rand = Math.random) {
 
 /** list: [{name, char}] en orden de turno. */
 export function createPlayers(list) {
-  return list.map((x, i) => ({ id: 'p' + i, char: x.char, name: x.name, pos: 1, gov: false, skip: 0, tragos: 0, fraudes: 0 }));
+  return list.map((x, i) => ({ id: 'p' + i, char: x.char, name: x.name, pos: 1, gov: false, skip: 0, tragos: 0, fraudes: 0, seen: [], boosts: 0 }));
 }
 
 /**
@@ -149,6 +149,50 @@ export function applyEffects(st, effs, picked) {
   }
   normalize(st);
   return ctx;
+}
+
+/* ====================================================== dado con director
+ * El dado no es uniforme: cada cara pesa según la partida, sin que ninguna llegue a cero (siempre puede salir).
+ * - Pocos jugadores: tiradas algo más bajas, para que la partida no se quede corta.
+ * - Casillas que adelantan (saltos y «tira otra vez»): menos probables, y aún menos para quien ya cayó en alguna.
+ * - Casillas repetidas: se evita caer donde ya caíste, y algo menos donde ya cayó otro (más cartas distintas).
+ * - Final reñido: quien va en cabeza frena y quien va detrás acelera; el líder destacado tarda en formar gobierno.
+ */
+export const BOOST = new Set(BOARD.filter(q => (q.b || []).some(b => (b.e || []).some(e => (e.to && e.to > q.n) || e.again))).map(q => q.n));
+
+/** Anota que p ha caído en la casilla n tirando el dado. */
+export function markLanded(p, n) {
+  (p.seen = p.seen || []).push(n);
+  if (BOOST.has(n)) p.boosts = (p.boosts || 0) + 1;
+}
+
+/** Peso de cada cara (1..6) para el jugador p. */
+export function dieWeights(st, p) {
+  const n = st.players.length; const others = st.players.filter(q => q !== p);
+  const best = others.length ? Math.max(...others.map(q => q.pos)) : p.pos;
+  const lead = p.pos - best;                                   // > 0: vas en cabeza por tantas casillas
+  let tilt = -({ 1: .3, 2: .3, 3: .22, 4: .14, 5: .07 }[n] || 0);
+  tilt += lead > 0 ? -Math.min(.5, lead / 14) : Math.min(.5, -lead / 16);
+  const boost = (n <= 2 ? .45 : n <= 4 ? .6 : .75) * Math.pow(.5, p.boosts || 0);
+  const mine = new Set(p.seen || []), theirs = new Set(others.flatMap(q => q.seen || []));
+  const w = [1, 2, 3, 4, 5, 6].map(f => {
+    const dest = p.pos + stepsAllowed(p.pos, f);
+    let x = Math.exp(tilt * (f - 3.5));
+    if (BOOST.has(dest)) x *= boost;
+    if (dest !== REF) { if (mine.has(dest)) x *= .2; else if (theirs.has(dest)) x *= .35; }
+    if (dest === REF && lead > 0) x *= Math.max(.15, 1 - lead / 8);  // líder destacado: le cuesta cerrar
+    return x;
+  });
+  const max = Math.max(...w);
+  return w.map(x => Math.max(x, max * .08));
+}
+
+/** Tira el dado del turno. `fair` = dado normal (para comparar en el simulador). */
+export function rollDie(st, p, rand = Math.random, fair = false) {
+  if (fair) return 1 + Math.floor(rand() * 6);
+  const w = dieWeights(st, p); let r = rand() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < 6; i++) { r -= w[i]; if (r < 0) return i + 1; }
+  return 6;
 }
 
 /** Pasos reales hasta el tope: hay que parar en REF a formar gobierno. */

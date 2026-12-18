@@ -199,3 +199,19 @@ test('conteos con mínimo: un solo fallo ya son 3 tragos', () => {
   assert.deepEqual(E.countEffects({ drink: 2, atLeast: 3, max: 20 }, 4).e, [{ drink: 8 }]);
   assert.deepEqual(E.countEffects({ drink: 2, atLeast: 3, max: 20 }, 0).e, []);
 });
+
+test('dado con director: ninguna cara es imposible y las tendencias van en su sitio', () => {
+  const mean = w => w.reduce((a, x, i) => a + x * (i + 1), 0) / w.reduce((a, x) => a + x, 0);
+  const st2 = game(['patch', 'elisa']), st6 = game(['patch', 'elisa', 'leo', 'ivan', 'pablo', 'marcos']);
+  st2.players.forEach(p => { p.pos = 20; }); st6.players.forEach(p => { p.pos = 20; });
+  E.dieWeights(st2, st2.players[0]).forEach(x => assert.ok(x > 0));
+  assert.ok(mean(E.dieWeights(st2, st2.players[0])) < mean(E.dieWeights(st6, st6.players[0])), 'con pocos jugadores, tiradas más bajas');
+  const st = game(['patch', 'elisa', 'leo']); st.players[0].pos = 30; st.players[1].pos = 18; st.players[2].pos = 17;
+  assert.ok(mean(E.dieWeights(st, st.players[0])) < mean(E.dieWeights(st, st.players[2])), 'el líder frena y el último acelera');
+  const b = game(['patch', 'elisa', 'leo']); b.players.forEach(p => { p.pos = 4; });   // con un 1 caería en el escaño 5
+  const fresh = E.dieWeights(b, b.players[0])[0]; b.players[0].boosts = 2;
+  assert.ok(E.dieWeights(b, b.players[0])[0] < fresh, 'menos saltos para quien ya ha saltado');
+  const r = game(['patch', 'elisa', 'leo']); r.players.forEach(p => { p.pos = 10; }); const before = E.dieWeights(r, r.players[0])[2];
+  r.players[1].seen = [13];
+  assert.ok(E.dieWeights(r, r.players[0])[2] < before, 'se evita caer donde ya cayó otro');
+});

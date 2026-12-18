@@ -180,7 +180,8 @@ function nextTurn(){
   msgs.forEach(m=>{ S.log.unshift(m); toast(m); });
   S.scene='overview'; S.lock=false; S.turnKey++; S.card=null; S.result=null; save(); render();
 }
-function startDice(n, title, then){
+/** `final` elige el resultado (el dado del turno lo pide al director del motor); sin él, dado normal. */
+function startDice(n, title, then, final){
   S.lock=true; S.scene='dice'; S.dice={n:n,vals:Array.from({length:n},d6),done:false,title:title,res:''}; render();
   const delays=[70,70,75,80,85,95,105,115,130,150,170,195,225,260,300,350,410];
   let i=0;
@@ -190,10 +191,10 @@ function startDice(n, title, then){
       ROOT.querySelectorAll('.bigdie').forEach((el,k)=>{ el.innerHTML=pips(S.dice.vals[k]); el.style.transform='rotate('+(Math.random()*60-30).toFixed(1)+'deg) scale('+(0.86+Math.random()*0.22).toFixed(2)+')'; });
       setTimeout(tick, delays[i++]); return;
     }
-    const final=Array.from({length:n},d6); S.dice.vals=final; S.dice.done=true;
-    S.dice.res = n===1 ? '¡Sale un '+final[0]+'!' : (final[0]===final[1] ? final[0]+' y '+final[1]+': ¡dobles!' : final[0]+' y '+final[1]+': no son dobles');
+    const vals=final?final():Array.from({length:n},d6); S.dice.vals=vals; S.dice.done=true;
+    S.dice.res = n===1 ? '¡Sale un '+vals[0]+'!' : (vals[0]===vals[1] ? vals[0]+' y '+vals[1]+': ¡dobles!' : vals[0]+' y '+vals[1]+': no son dobles');
     render();
-    setTimeout(()=>then(final), 1700);
+    setTimeout(()=>then(vals), 1700);
   })();
 }
 function rollTurn(){
@@ -205,8 +206,8 @@ function rollTurn(){
   }
   startDice(1, 'Tira '+p.name, vals=>{
     S.log.unshift(p.name+' saca un '+vals[0]);
-    moveTo(p, vals[0], ()=>openSquare(p));
-  });
+    moveTo(p, vals[0], ()=>{ E.markLanded(p,p.pos); save(); openSquare(p); });
+  }, ()=>[E.rollDie(S,p)]);
 }
 function moveTo(p,steps,done){
   const real=E.stepsAllowed(p.pos,steps);

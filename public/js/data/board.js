@@ -19,7 +19,7 @@ const ok = (l, e) => ({ l: l || 'Hecho', e: e || [] });
 
 // Pruebas rápidas para las casillas de salto. La app elige una al azar cada vez.
 // Si la mesa da la prueba por buena, saltas; si no, te quedas donde estás.
-// (Simulado: con ~50 % de éxito, 4 jugadores juegan ~8 rondas. Saltar sin prueba dejaba ~5.)
+// Duración y equilibrio: `npm run simular` (dado con director frente a dado normal; ver engine.js).
 export const PRUEBAS_ESCANO = [
   'Papeleta: arruga una servilleta y encéstala en un vaso desde un paso de distancia. Dos intentos.',
   'Minuto de oro: cierra los ojos y di «¡tiempo!» cuando creas que han pasado diez segundos. Alguien cronometra. Vale fallar por uno.',
@@ -132,7 +132,7 @@ export const BOARD = [
     b: [ok('Independencia lograda', [{ drink: 3, lbl: 'lo que quedaba en el vaso' }]),
         ok('No le dio tiempo', [{ drink: 3, lbl: 'lo que quedaba en el vaso' }, { note: '{self} lleva los brazos esposados hasta su próximo turno' }])] },
 
-  { n: 32, k: 'reto', s: 'Los Juegos', t: 'Los Juegos de Madrid',
+  { n: 32, k: 'reto', s: 'Los JJOO', t: 'Los JJOO de Madrid',
     x: 'Y dale, que no te cansas de intentarlo. A la de tres, señalad a quien creáis que más veces va a intentar ligar esta noche sin conseguirlo. Esa persona bebe 5 para soltarse (aún más, si es posible) y reparte otros 5.',
     b: [{ l: 'Ya hay candidatura', pick: [{ drink: 5 }], pickT: '¿A quién ha señalado la mesa?', deal: { n: 5, min: 1 } }] },
 

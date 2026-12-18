@@ -113,7 +113,7 @@ Las cartas marcadas con ✏️ han cambiado; el resto se ha revisado y se queda 
 - «Independencia lograda» → bebe lo que quedaba en el vaso
 - «No le dio tiempo» → bebe lo que quedaba en el vaso, efecto: «{self} lleva los brazos esposados hasta su próximo turno»
 
-### 32. Los Juegos de Madrid
+### 32. Los JJOO de Madrid
 
 - **Se lee:** Y dale, que no te cansas de intentarlo. A la de tres, señalad a quien creáis que más veces va a intentar ligar esta noche sin conseguirlo. Esa persona bebe 5 para soltarse (aún más, si es posible) y reparte otros 5.
 - «Ya hay candidatura» → elige a alguien que bebe 5; reparte 5 tragos
