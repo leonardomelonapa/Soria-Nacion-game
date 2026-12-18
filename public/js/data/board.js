@@ -37,10 +37,10 @@ export const PRUEBAS_ESCANO = [
 // Escaño = la oca del juego: «de escaño a escaño y tiro porque me toca», pero solo si superas la prueba.
 const escano = (n, next) => ({
   n, k: 'oca', s: 'Escaño', t: 'Escaño', prueba: PRUEBAS_ESCANO,
-  x: next ? 'De escaño a escaño y tiro porque me toca… si superas la prueba. Si no, te quedas aquí.'
-          : 'Último escaño: si superas la prueba, tiro porque me toca. Si no, te quedas aquí.',
+  x: next ? 'De escaño a escaño y tiro porque me toca… si superas la prueba. Si no, te quedas aquí y bebes un hidalgo.'
+          : 'Último escaño: si superas la prueba, tiro porque me toca. Si no, te quedas aquí y bebes un hidalgo.',
   b: [ok(next ? 'Superada: salta a la ' + next + ' y tira' : 'Superada: tira otra vez', next ? [{ to: next }, { again: 1 }] : [{ again: 1 }]),
-      ok('No la superó: se queda')],
+      ok('No la superó: se queda y bebe un hidalgo', [HID])],
 });
 const trap = n => ({ n, k: 'trap' });
 
@@ -50,8 +50,8 @@ export const BOARD = [
     b: [ok('Brindis hecho', [{ drink: 1, who: 'all' }])] },
 
   { n: 2, k: 'reto', s: 'Anotop At', t: 'El Anotop At',
-    x: 'Prueba de oratoria. La mesa elige una frase y la repites tres veces seguidas, rápido y sin trabarte: «Un vaso es un vaso y un plato es un plato», «Es el vecino el que elige al alcalde y es el alcalde el que quiere que sean los vecinos el alcalde» o «Anatomía de un farsante». Si te trabas, la mesa grita «¡Anotop At!» y bebes 2.',
-    b: [ok('Lo clavó: avanza 1', [{ mv: 1 }]), ok('¡Anotop At!', [{ drink: 2 }])] },
+    x: 'La mesa elige una frase y la repites tres veces seguidas, rápido y sin trabarte: «Un vaso es un vaso y un plato es un plato», «Es el vecino el que elige al alcalde y es el alcalde el que quiere que sean los vecinos el alcalde» o «Anatomía de un farsante». Si lo clavas, avanzas 1. Si te trabas, «¡Anotop At!»: bebes 3.',
+    b: [ok('Lo clavó: avanza 1', [{ mv: 1 }]), ok('¡Anotop At!: bebe 3', [{ drink: 3 }])] },
 
   trap(3),
 
@@ -62,8 +62,8 @@ export const BOARD = [
   escano(5, 10),
 
   { n: 6, k: 'oca', s: 'El Falcon', t: 'El Falcon',
-    x: 'Quieres coger el avión oficial para ir a un concierto. Tienes 15 segundos para justificar ante la prensa (la mesa) por qué el viaje era imprescindible. Si te lo compran, vuelas a la 12. Si no, te quedas en tierra.',
-    b: [ok('Se lo compran: vuela a la 12', [{ to: 12 }]), ok('No cuela: se queda')] },
+    x: 'Quieres coger el avión oficial para ir a un concierto. Tienes 15 segundos para justificar ante la prensa (la mesa) por qué el viaje era imprescindible. Si te lo compran, vuelas a la 12. Si no, te quedas en tierra y bebes un hidalgo.',
+    b: [ok('Se lo compran: vuela a la 12', [{ to: 12 }]), ok('No cuela: se queda y bebe un hidalgo', [HID])] },
 
   trap(7),
 
@@ -87,37 +87,38 @@ export const BOARD = [
   escano(15, 20),
 
   { n: 16, k: 'oca', s: 'Encuesta del CIS', t: 'Encuesta del CIS',
-    x: 'Haz una pregunta indiscreta para responder a mano alzada, por ejemplo: «¿quién ha cotilleado a su ex este mes?». Antes de que voten, di en voz alta cuántas manos se van a levantar. Si clavas el número, subes a la 28. Si no, te quedas.',
-    b: [ok('Clavó el número: sube a la 28', [{ to: 28 }]), ok('Falló: se queda')] },
+    x: 'Haz una pregunta indiscreta para responder a mano alzada, por ejemplo: «¿quién ha cotilleado a su ex este mes?». Antes de que voten, di en voz alta cuántas manos se van a levantar. Si clavas el número, subes a la 28. Si no, te quedas y bebes un hidalgo.',
+    b: [ok('Clavó el número: sube a la 28', [{ to: 28 }]), ok('Falló: se queda y bebe un hidalgo', [HID])] },
 
   { n: 17, k: 'reto', s: '¿Por qué no te callas?', t: '¿Por Qué No Te Callas?',
-    x: 'Cumbre internacional. Señala a un jugador y suéltale «¿por qué no te callas?». No puede hablar hasta tu próximo turno. Cada vez que hable, bebe 1.',
-    b: [{ l: 'Elegir a quién callar', pick: [], px: 1, pickT: '¿A quién mandas callar?', e: [{ note: '{picked} no puede hablar hasta el turno de {self}. Cada vez que hable, bebe 1' }] }] },
+    x: 'Cumbre internacional. Señala a un jugador y suéltale «¿por qué no te callas?». No puede hablar hasta tu próximo turno. Cada vez que hable, bebe 3.',
+    b: [{ l: 'Elegir a quién callar', pick: [], px: 1, pickT: '¿A quién mandas callar?', e: [{ note: '{picked} no puede hablar hasta el turno de {self}. Cada vez que hable, bebe 3' }] }] },
 
   trap(18),
   trap(19),
   escano(20, 25),
 
   { n: 21, k: 'reto', s: 'La sobremesa', t: 'La Sobremesa',
-    x: 'Te tocaba beber y no estabas: seguías de sobremesa. Ahora, por hacerte de rogar, bebes 4 tragos. Y la primera persona que te haya mirado bebe otros 4, por complicidad.',
+    x: 'Te tocaba beber y no estabas: seguías de sobremesa. Ahora, por hacerte de rogar, bebes 4 tragos.',
+    x2: 'Y la primera persona que te haya mirado mientras se leía la carta bebe otros 4, por complicidad.',
     b: [{ l: 'Señalar cómplice', pick: [{ drink: 4 }], px: 1, pickT: '¿Quién miró primero?', e: [{ drink: 4 }] }] },
 
   trap(22),
 
   { n: 23, k: 'reto', s: 'Yo nunca', t: 'Yo Nunca: Comisión de Investigación',
-    x: 'Sospechas de alguien. Clávale la mirada y di un «yo nunca he…» pensado para que tenga que beber. Todo el que lo haya hecho bebe 2. Si no bebe nadie, la comisión se archiva y la pagas tú: bebes 3.',
+    x: 'Sospechas de alguien. Clávale la mirada y di un «yo nunca he…» pensado para que tenga que beber. Todo el que lo haya hecho bebe 2. Si bebe media mesa o más, avanzas 1. Si no bebe nadie, la comisión se archiva y la pagas tú: bebes 3.',
     b: [ok('Bebió media mesa o más: avanza 1', [{ mv: 1 }]), ok('Bebieron unos pocos'), ok('Nadie bebió', [{ drink: 3 }])] },
 
   trap(24),
   escano(25, 30),
 
   { n: 26, k: 'reto', s: 'Partygate', t: 'Partygate',
-    x: 'Cierra los ojos y cuenta hasta diez. La mesa elige en silencio a una persona, que da un trago. Abre los ojos: todos juran que aquello era una reunión de trabajo. Señala a quien ha bebido. Si aciertas, bebe otro. Si fallas, bebes tú 2.',
-    b: [{ l: 'Acertó', pick: [{ drink: 2 }], px: 1, pickT: '¿Quién había bebido?' }, ok('Falló: bebe 2', [{ drink: 2 }])] },
+    x: 'Cierra los ojos y cuenta hasta diez. La mesa elige en silencio a una persona, que da un trago. Abre los ojos: todos juran que aquello era una reunión de trabajo. Señala a quien ha bebido. Si aciertas, bebe 2 más. Si fallas, bebes tú 3.',
+    b: [{ l: 'Acertó: el culpable bebe 2', pick: [{ drink: 2 }], px: 1, pickT: '¿Quién había bebido?' }, ok('Falló: bebe 3', [{ drink: 3 }])] },
 
   { n: 27, k: 'oca', s: 'Botón equivocado', t: 'Me He Equivocado de Botón',
-    x: 'Hoy votas siempre lo contrario de lo que quieres. La mesa te hace cinco preguntas de sí o no a toda velocidad («¿tienes ombligo?», «¿te cae bien Carlos?») y debes responder siempre mentira. Si dices una verdad o te lo piensas, vuelves a la 18.',
-    b: [ok('Mintió en todas: se queda'), ok('Dijo una verdad: vuelve a la 18', [{ to: 18 }])] },
+    x: 'Hoy votas siempre lo contrario de lo que quieres. La mesa te hace cinco preguntas de sí o no a toda velocidad («¿tienes ombligo?», «¿te cae bien Carlos?») y debes responder siempre mentira. Si dices una verdad o te lo piensas, vuelves a la 18 y bebes un hidalgo.',
+    b: [ok('Mintió en todas: se queda'), ok('Dijo una verdad: vuelve a la 18 y bebe un hidalgo', [{ to: 18 }, HID])] },
 
   { n: 28, k: 'reto', s: 'Cárcel por amar', t: 'Cárcel por Amar',
     x: '¿A quién le dijiste «te quiero» por última vez? Bueno, tampoco nos importa. Bébete un vaso, porque en este país está prohibido amar.',
@@ -150,7 +151,8 @@ export const BOARD = [
   trap(37),
 
   { n: 38, k: 'reto', s: 'Hacienda', t: 'El Chivatazo de Hacienda',
-    x: 'Hacienda ha filtrado a la prensa que tus ingresos no cuadran con lo declarado. Explica de dónde sale el dinero. Si tus fuentes de ingresos son cosas normales, no cuadra: bebes 5. Si la mesa cree que cuadran, los mandas tú.',
+    x: 'Hacienda ha filtrado a la prensa que tus ingresos no cuadran con lo declarado. Explica de dónde sale el dinero.',
+    x2: 'Si tus fuentes de ingresos eran cosas normales, no cuadra: bebes 5. Si la mesa cree que cuadran, mandas 5.',
     b: [{ l: 'Cuadra: manda 5', pick: [{ drink: 5 }], px: 1, pickT: '¿A quién mandas los 5 tragos?' }, ok('No cuadra: bebe 5', [{ drink: 5 }])] },
 
   // Parada obligatoria: aquí se forma gobierno y en el siguiente turno se pasa a la 40.

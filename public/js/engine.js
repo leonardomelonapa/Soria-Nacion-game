@@ -93,7 +93,9 @@ export function firstLast(st) {
 
 /** Efectos de un botón `count` con k aciertos o fallos. Devuelve { e, deal }. */
 export function countEffects(c, k) {
-  const n = (c.drink || 0) * k + (c.miss || 0) * (c.max - k);
+  let n = (c.drink || 0) * k + (c.miss || 0) * (c.max - k);
+  // Quien falla nunca se va de vacío: `atLeast` es el mínimo de tragos en cuanto hay un fallo.
+  if (n && c.atLeast) n = Math.max(n, c.atLeast);
   return { e: n ? [{ drink: n }] : [], deal: (c.deal || 0) * k };
 }
 
@@ -174,8 +176,8 @@ export function nextTurn(st) {
 
 /**
  * Quién actúa y quién provoca en una trampa.
- * Si caes en tu propia trampa, actúas tú y provoca el siguiente en el turno.
- * Si caes en la de otro, actúa el dueño y provocas tú.
+ * Siempre actúa quien cae: cada uno se juega su turno.
+ * En la trampa de otro partido provoca su dueño; en la tuya, el siguiente en el turno.
  */
 export function trapRoles(st, n) {
   const tr = st.traps[n]; if (!tr) return null;
@@ -185,5 +187,5 @@ export function trapRoles(st, n) {
     const prov = st.players[(st.cur + 1) % st.players.length];
     return { char: tr.char, idx: tr.idx, actor: lander, provoker: prov === lander ? null : prov, own: true };
   }
-  return { char: tr.char, idx: tr.idx, actor: owner, provoker: lander, own: false };
+  return { char: tr.char, idx: tr.idx, actor: lander, provoker: owner, own: false };
 }

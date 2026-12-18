@@ -493,10 +493,11 @@ function layerH(){
   if(sc==='card'){
     const sq=sqInfo(S.card.sq); const p=cur(); const v=S.card.view;
     const artChar=sq.k==='trap'&&sq.char?sq.char:p.char; const ac=byId[artChar];
-    const actor=sq.k==='trap'?E.trapRoles(S,sq.n).actor:p;
+    // El pie del dibujo nombra a quien encabeza el partido de la trampa (si juega), no a quien actúa.
+    const head1=sq.k==='trap'&&sq.char?S.players.find(x=>x.char===sq.char):p;
     // Varios desenlaces pesan lo mismo (ninguno se pinta de color); una sola acción es el botón principal.
     const one=v.btns.length===1;
-    return shell({acc:sq.acc,no:sq.n,kd:esc(v.kindLabel)+' · turno de '+esc(p.name),title:esc(sq.t),art:artChar,cap:esc(actor.name)+', cabeza de lista de '+esc(ac.name),
+    return shell({acc:sq.acc,no:sq.n,kd:esc(v.kindLabel)+' · turno de '+esc(p.name),title:esc(sq.t),art:artChar,cap:(head1?esc(head1.name)+', cabeza de lista de ':'')+esc(ac.name),
       body:(v.banner?'<div class="banner'+(v.other?' other':'')+'">'+v.banner+'</div>':'')+(v.prueba?'<p><span class="hl">'+esc(v.prueba)+'</span></p>':'')+'<p>'+esc(v.text)+'</p>'+(v.shown?'<p><span class="hl">'+esc(v.small)+'</span></p>':''),
       acts:v.btns.map((b,i)=>'<button class="btn '+(one?'gold big':'out')+'"'+(i===0?' data-primary':'')+' data-act="btn" data-i="'+i+'">'+(one?esc(b.l):btnLabel(b.l))+'</button>').join('')});
   }
@@ -572,7 +573,7 @@ function rulesH(){
   '<li><b>Letra pequeña:</b> algunas cartas esconden una condición. No la leáis hasta terminar el reto.</li>'+
   '<li><b>Efectos activos:</b> si una casilla dura varias rondas, sale abajo con un botón para cuando alguien falle. Solo hay uno a la vez.</li>'+
   '<li><b>Casillas doradas (Oca):</b> «de escaño a escaño y tiro porque me toca». Pero toda casilla que te lleva a otra exige una prueba rápida: si la mesa no te la da por buena, te quedas donde estás. En las que te mandan atrás, la prueba sirve para librarte.</li>'+
-  '<li><b>Casillas de color (trampas):</b> llevan la careta de un partido. Actúa quien lo encabeza y otro jugador hace de Provocador para sacarle del papel. Si lo consigue, el Provocador avanza 1.</li>'+
+  '<li><b>Casillas de color (trampas):</b> llevan la careta de un partido. Actúa siempre quien cae, con el papel de ese partido. Quien lo encabeza hace de Provocador para sacarle del papel (si la trampa es tuya, provoca el siguiente). Si lo consigue, el Provocador avanza 1.</li>'+
   '<li><b>Casillas blancas (retos):</b> juega toda la mesa.</li>'+
   '<li><b>El final:</b> en la '+REF+' paras sí o sí y formas gobierno. En tu siguiente turno te juegas el Referéndum final: la mesa vota si tu campaña merece la independencia. Si dice que sí, ganas con honores. Si dice que no, has ganado las elecciones, pero debes una ronda de chupitos.</li></ul>'+
   '<h3>Mando y teclado</h3><p>El botón principal de cada paso ya viene seleccionado: pulsa OK en el mando o Intro en el teclado. Las flechas mueven la selección, Escape cierra ventanas y F pone pantalla completa.</p><h3>En el marcador</h3><p>Un hidalgo cuenta como 3 tragos y un vaso de penalti como 4. Bebed con cabeza y sin presión.</p>';

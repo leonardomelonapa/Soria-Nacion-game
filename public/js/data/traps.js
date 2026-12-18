@@ -3,7 +3,9 @@
 // Regla: reírse está permitido. Lo que se castiga es SALIRSE DEL PAPEL
 // (hablar como tú, defender lo contrario a tu personaje o abandonar el reto).
 // Excepción decidida por el fundador: las trampas con `risa: 1` sí castigan la risa.
-// El Provocador (lo nombra la app) intenta sacarte del personaje, aunque el texto no siempre lo mencione.
+// Actúa siempre quien cae, con el papel de ese partido. Provoca quien lo encabeza (en tu propia trampa, el siguiente).
+// El Provocador intenta sacarte del personaje, aunque el texto no siempre lo mencione.
+// Regla del fundador: quien falla una prueba nunca se va sin consecuencias: como mínimo 3 tragos (un hidalgo).
 //
 // Campos:
 //   pen = castigo para quien actúa si se sale del papel (la app pone los dos botones de siempre)
@@ -67,23 +69,24 @@ export const TRAPS = {
       x: 'Todo en ti es de pago. Durante 2 rondas, el Provocador te pide favores normales: la hora, una servilleta, un poco de atención. Cobra cada cosa con su plan: «la empatía va en el Pro, 19,99 al mes». Si haces algo gratis, bebes 4.',
       b: [ok('Empieza la suscripción', [{ note: '{self} cobra por todo. Si hace algo gratis, bebe 4', rounds: 2, caught: { l: 'Lo hizo gratis', e: [{ drink: 4 }] } }])] },
     { s: 'Centros de datos', t: 'Soria Llena de Centros de Datos',
-      x: 'Como tú, genie de las mates. Demuestra que en tu cabeza el algoritmo no ha ocupado todo el espacio. Cada persona del grupo, en orden, va a decir 3 números y tienes que recordarlos todos en orden. Por cada uno que falles bebes 2 tragos. Si los aciertas todos, mandas un hidalgo.',
-      b: [manda('Todos bien: manda un hidalgo', HID), { l: 'Falló alguno', count: { q: '¿Cuántos falló?', min: 1, max: 30, drink: 2 } }] },
+      x: 'Como tú, genie de las mates. Demuestra que en tu cabeza el algoritmo no ha ocupado todo el espacio. Cada persona del grupo, en orden, va a decir 3 números y tienes que recordarlos todos en orden. Por cada uno que falles bebes 2 tragos, y como mínimo un hidalgo. Si los aciertas todos, mandas un hidalgo.',
+      b: [manda('Todos bien: manda un hidalgo', HID), { l: 'Falló alguno', count: { q: '¿Cuántos falló?', min: 1, max: 30, drink: 2, atLeast: 3 } }] },
   ],
   marcos: [
     { s: 'E E E', t: 'Le Fieste de le E',
       x: 'Durante tres rondes ves e tener que habler con le «e». Si no lo haces, bebes 4 tragos cada vez que te pillen.',
       b: [ok('Empieze le fieste', [{ note: '{self} solo puede hablar con la «e». Si falla, bebe 4', rounds: 3, caught: { l: 'Le han pillado', e: [{ drink: 4 }] } }])] },
     { s: 'Oporto', t: 'Mi Cuerpo, Mis Reglas',
-      x: 'Alguien ha dicho que hay que apoyar el aborto, pero tú has escuchado que hay que apoyar al Oporto. Y allí que fuiste. ¿De qué tres maneras volverías de Oporto sin oprimir a nadie de camino? Si nos convences, mandas medio vaso. Si no, medio vaso para ti.',
-      b: [manda('Convence: manda medio vaso', { drink: 2, lbl: 'medio vaso' }), ok('No convence: medio vaso', [{ drink: 2, lbl: 'medio vaso' }])] },
+      x: 'Alguien ha dicho que hay que apoyar el aborto, pero tú has escuchado que hay que apoyar al Oporto. Y allí que fuiste. ¿De qué tres maneras volverías de Oporto sin oprimir a nadie de camino? Si nos convences, mandas un hidalgo. Si no, hidalgo para ti.',
+      b: [manda('Convence: manda un hidalgo', HID), ok('No convence: bebe un hidalgo', [HID])] },
     { s: 'La funa', t: 'La Funa',
-      x: '¿Quién del grupo se las tira de aliade para ligar? Señalad todos a la de tres. Quien salga señalado bebe un vaso de trago.',
+      x: '¿Quién del grupo se las tira de aliade para ligar? Señalad todos a la de tres. Quien salga señalado bebe un vaso.',
       b: [{ l: 'Ya hay funa', pick: [{ drink: 4, lbl: 'un vaso' }], pickT: '¿A quién ha señalado la mesa?' }] },
   ],
   edu: [
     { s: 'El maletín', t: 'El Registro del Maletín',
-      x: 'La policía abre tu equipaje y saca un arnés de cuero, fustas y un plug. Santíguate y jura que es un soporte lumbar. Debes explicar a qué te dedicas para no dejar ningún tipo de duda que pueda poner en juego tu reputación en la iglesia. Si queda alguna, bebes 4.', pen: [{ drink: 4 }] },
+      x: 'La policía abre tu equipaje y saca un arnés de cuero, fustas y un plug. Santíguate y jura que es un soporte lumbar. Debes explicar a qué te dedicas para no dejar ningún tipo de duda que pueda poner en juego tu reputación en la iglesia. Si no queda ninguna, avanzas 1. Si queda alguna, bebes 4.',
+      b: [ok('No queda ninguna duda: avanza 1', [{ mv: 1 }]), ok('Queda alguna duda: bebe 4', [{ drink: 4 }])] },
     { s: 'La flor', t: 'La Flor', risa: 1,
       x: 'Cuentas cómo fue la primera vez que hiciste el amor: «aquellos recuerdos tras la boda, en un prado con flores y soleado…». Tienes que dar detalles dejando ver tu inocencia. Si te ríes, bebes 4 tragos.', pen: [{ drink: 4 }] },
     { s: 'Esa boca', t: 'Esa Boca, por Dios',
@@ -97,7 +100,8 @@ export const TRAPS = {
       x: 'Se va la luz en toda la provincia y por fin llega tu momento. Linterna del móvil en la frente: reparte 5 tragos de racionamiento explicando por qué cada uno merece sobrevivir.',
       b: [{ l: 'Repartir 5 tragos', c: 'gold', deal: { n: 5, min: 1 } }] },
     { s: 'Alianzas', t: 'Alianzas para el Colapso',
-      x: 'Explica de manera detallada con qué 4 grupos nos vamos a unir para salir adelante cuando llegue el gran colapso, y por qué: «los enanos consumen menos porque requieren menos energía y son gente muy fuerte…». Necesitas la aprobación de todo el grupo o bebes 4 tragos.', pen: [{ drink: 4 }] },
+      x: 'Explica de manera detallada con qué 4 grupos nos vamos a unir para salir adelante cuando llegue el gran colapso, y por qué: «los enanos consumen menos porque requieren menos energía y son gente muy fuerte…». Si todo el grupo lo aprueba, avanzas 1. Si no, bebes 4 tragos.',
+      b: [ok('Toda la mesa lo aprueba: avanza 1', [{ mv: 1 }]), ok('Alguien no lo aprueba: bebe 4', [{ drink: 4 }])] },
   ],
   luna: [
     { s: 'Cacao', t: 'La Ceremonia del Cacao en la Laguna Negra',
@@ -113,18 +117,19 @@ export const TRAPS = {
   aurelio: [
     { s: 'Rutina alfa', t: 'Tu Rutina de Alfa',
       x: 'Tienes que contar tu rutina de alfa diaria.',
-      x2: 'Cada vez que hayas utilizado términos relacionados con el tiempo, bebes 2 tragos («por la mañana», «después»…).',
-      b: [{ l: 'Contar deslices', count: { q: '¿Cuántos términos de tiempo?', min: 0, max: 20, drink: 2, more: 1 } }] },
+      x2: 'Bebes 2 tragos por cada término de tiempo que hayas usado («por la mañana», «después»…), y como mínimo un hidalgo.',
+      b: [{ l: 'Contar deslices', count: { q: '¿Cuántos términos de tiempo?', min: 0, max: 20, drink: 2, atLeast: 3, more: 1 } }] },
     { s: 'Niños alfa', t: 'Volver a Ser Alfas',
-      x: '¿Cuáles serían las principales medidas para que los niños del futuro vuelvan a ser alfas si llegas al poder, y por qué se parecen tanto a las ideas del rapao? Consigue que de cinco propuestas haya al menos una en la que el calvo no esté de acuerdo. Si no, vaso de penalti.', pen: [PEN] },
+      x: '¿Qué cinco medidas tomarías para que los niños del futuro vuelvan a ser alfas si llegas al poder? El Provocador hace de ultra rapado y aplaude todo lo que suene a mano dura. Consigue que rechace al menos una propuesta por pasarte de rosca. Si te las aplaude todas, vaso de penalti.',
+      b: [ok('Rechazó alguna: avanza 1', [{ mv: 1 }]), ok('Aplaudió todas: vaso de penalti', [PEN])] },
     { s: 'Cumplidos', t: 'La Ronda de Cumplidos',
       x: 'Empezando por el Provocador, cada jugador te dice mirándote a los ojos algo bonito y sincero de ti. Tú solo puedes responder cosas que diría el fucking Alejandro Magno (o Jordi Wild). Si das las gracias o devuelves un cumplido, vaso de penalti.', pen: [PEN] },
   ],
   animalista: [
     { s: 'Sin carne', t: 'Mi Vida Sin Carne',
       x: 'Tienes que explicar por qué te sientes mucho mejor desde que dejaste de comer carne, para concienciar a la población.',
-      x2: 'Cada vez que hayas mencionado alguna verdura, o la propia palabra «verdura», bebes 2 tragos.',
-      b: [{ l: 'Contar verduras', count: { q: '¿Cuántas verduras?', min: 0, max: 20, drink: 2, more: 1 } }] },
+      x2: 'Bebes 2 tragos por cada verdura que hayas mencionado, o por cada vez que hayas dicho «verdura», y como mínimo un hidalgo.',
+      b: [{ l: 'Contar verduras', count: { q: '¿Cuántas verduras?', min: 0, max: 20, drink: 2, atLeast: 3, more: 1 } }] },
     { s: 'Los furros', t: 'El Incidente de la Fiesta de Furros',
       x: 'La prensa te pilló en una fiesta de furros y ha sido escándalo mundial. Debes explicar qué hacías en aquella velada para no perder a tus votantes y tu familia. Si es convincente, mandas 5 tragos al candidato que crees que dio el chivatazo en la fiesta. Si no, bebes a cuatro patas, digo, cuatro tragos.',
       b: [manda('Convence: manda 5', { drink: 5 }), ok('No convence: bebe 4', [{ drink: 4 }])] },
