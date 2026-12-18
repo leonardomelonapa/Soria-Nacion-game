@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soria Nación · Auditoría de diseño del juego</title>
+<link href="../../public/fonts/fuentes.css" rel="stylesheet">
+<style>
+  :root{
+    --paper:#E3E3DC; --paper2:#D3D3C9; --sheet:#F8F7F2; --ink:#161616; --ink2:#4A4A44;
+    --pur:#B98AD6; --purl:#DCC6EC; --red:#EF4B45; --redd:#B3201F; --ochre:#D9A93E; --note:#F4E48E;
+    --frame:'Archivo','Helvetica Neue',Arial,sans-serif;
+    --mark:'Permanent Marker','Marker Felt','Comic Sans MS',cursive;
+    --scrib:'Rubik Scribble','Permanent Marker',cursive;
+    --r1:18px 7px 16px 9px / 9px 17px 8px 18px;
+    --r2:8px 18px 10px 16px / 16px 9px 18px 8px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.5 var(--frame)}
+  .wrap{max-width:1120px;margin:0 auto;padding:40px max(16px,4vw) 80px}
+
+  /* --- cabecera del informe --- */
+  .top h1{font-family:var(--scrib);font-weight:400;font-size:clamp(44px,8vw,84px);line-height:.9;text-transform:uppercase;margin:0 0 14px}
+  .top p{max-width:42em;margin:0 0 8px;color:var(--ink2)}
+  .leyenda{display:flex;flex-wrap:wrap;gap:10px 22px;margin:22px 0 0;font-weight:700;font-size:15px}
+  .leyenda span{display:inline-flex;align-items:center;gap:8px}
+  .leyenda i{width:16px;height:16px;border:2.5px solid var(--ink);border-radius:4px;background:var(--sheet)}
+  .leyenda i.p{background:var(--purl)}
+  .indice{margin:28px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
+  .indice a{display:inline-block;padding:6px 12px;border:2.5px solid var(--ink);border-radius:var(--r2);background:var(--sheet);font-weight:700;font-size:15px;text-decoration:none;color:var(--ink)}
+
+  /* --- secciones --- */
+  section{padding-top:64px}
+  section > h2{font-family:var(--frame);font-weight:900;font-size:clamp(26px,3.6vw,38px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+  section > p{max-width:44em;margin:0 0 6px}
+  section > p.que{color:var(--ink2)}
+  .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px;margin-top:26px;align-items:start}
+  .pair.tv{grid-template-columns:1fr}
+  figure{margin:0;min-width:0}
+  /* Las maquetas de tele miden 893 px: en pantallas estrechas se desplazan dentro de su figura. */
+  .pair.tv figure{overflow-x:auto;padding:0 12px 14px 0}
+  figcaption{margin-top:10px;font-size:15px;color:var(--ink2);max-width:36em}
+  figcaption b{color:var(--ink)}
+  .tag{display:inline-block;margin-bottom:10px;padding:3px 12px;border:2.5px solid var(--ink);border-radius:var(--r1);font-weight:800;font-size:14px;background:var(--sheet)}
+  .tag.p{background:var(--purl)}
+  .stack{display:flex;flex-direction:column;gap:16px;align-items:flex-start}
+
+  /* Recorte de una captura: --x/--y/--w/--h en píxeles de la imagen original, --s escala de pantalla. */
+  .crop{display:block;width:calc(var(--w) * var(--s) * 1px);height:calc(var(--h) * var(--s) * 1px);max-width:100%;
+    background:var(--img) no-repeat;background-size:calc(var(--iw) * var(--s) * 1px) auto;
+    background-position:calc(var(--x) * var(--s) * -1px) calc(var(--y) * var(--s) * -1px)}
+  .shot{border:3px solid var(--ink);border-radius:14px;box-shadow:4px 5px 0 var(--ink);overflow:hidden}
+  .m{--iw:520}
+  .d{--iw:1440}
+  .i-board{--img:url(capturas/board-m.png)} .i-present{--img:url(capturas/present-m.png)}
+  .i-result{--img:url(capturas/result-d.png)} .i-trapd{--img:url(capturas/trap-d.png)}
+  .i-trapm{--img:url(capturas/trap-m.png)} .i-quiz{--img:url(capturas/quiz-m.png)}
+  .i-deal{--img:url(capturas/deal-m.png)} .i-dice{--img:url(capturas/end-m.png)}
+  .i-zoom{--img:url(capturas/zoom-m.png)} .i-intro{--img:url(capturas/intro-m.png)}
+
+  /* --- maquetas: piezas del juego --- */
+  .phone{width:390px;height:844px;zoom:.62;position:relative;overflow:hidden;background:var(--paper);border:5px solid var(--ink);border-radius:22px;box-shadow:6px 8px 0 var(--ink);display:flex;flex-direction:column}
+  .tvf{width:1440px;height:900px;zoom:.62;position:relative;overflow:hidden;background:var(--paper);border:5px solid var(--ink);border-radius:18px;box-shadow:6px 8px 0 var(--ink);display:flex;flex-direction:column}
+  .strip{zoom:.62;background:var(--paper2);border:5px solid var(--ink);border-radius:18px;box-shadow:6px 8px 0 var(--ink);padding:22px 40px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.45em;min-height:48px;padding:.4em 1em;background:var(--sheet);color:var(--ink);border:3px solid var(--ink);border-radius:var(--r1);box-shadow:3px 4px 0 var(--ink);font:800 15px/1.05 var(--frame);text-transform:uppercase;letter-spacing:.02em;white-space:nowrap}
+  .btn.gold{background:repeating-linear-gradient(177deg,var(--pur) 0 6px,var(--purl) 6px 10px)}
+  .btn.big{min-height:56px;font-family:var(--mark);font-weight:400;text-transform:none;font-size:22px}
+  .btn.ink{background:transparent;box-shadow:none}
+  .btn.foco{outline:4px dashed var(--ink);outline-offset:4px}
+  .btn.off{background:#C9C9BF;color:#5d5d55;border-color:#8d8d84;box-shadow:none;font-family:var(--frame);font-weight:800;font-size:16px;text-transform:none}
+  .btn.multa{padding:.4em .7em;font-size:14px;background:var(--sheet);color:var(--redd);border-color:var(--redd);box-shadow:3px 4px 0 var(--redd)}
+  .btn.icono{width:48px;min-height:48px;padding:0}
+  .btn.icono svg{width:24px;height:24px}
+  .eyebrow{font-weight:700;font-size:14px;color:var(--ink2)}
+  .marker{font-family:var(--mark);font-weight:400}
+  .hd{border-radius:50%;border:3px solid var(--ink);overflow:hidden;flex:none;background:#fff}
+  .bar{background:var(--paper2);border-top:3px solid var(--ink);padding:10px 12px 14px;display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;align-items:center;gap:10px}
+  .nota{background:var(--note);font-weight:700;font-size:15px;padding:.3em .7em;border-radius:var(--r2);transform:rotate(-1deg);flex:1;line-height:1.2}
+  .btn.nt{background:var(--note);min-height:40px;font-size:13px}
+  .cab{background:var(--sheet);border-bottom:3px solid var(--ink);display:flex;align-items:center;gap:14px;padding:12px 16px}
+  .num{width:44px;height:44px;border:3px solid var(--ink);border-radius:50%;display:grid;place-items:center;font-family:var(--mark);font-size:22px;flex:none}
+  .sq{font-family:var(--mark);font-size:26px;line-height:1.05;text-decoration:underline;text-decoration-color:var(--uc,var(--red));text-decoration-thickness:3px;text-underline-offset:6px}
+
+  /* cartel hecho con CSS: el número va fuera de la esquina, no encima del texto */
+  .poster{position:relative;background:var(--sheet);border:3px solid var(--ink);border-radius:var(--r2);box-shadow:6px 7px 0 var(--ink);transform:rotate(1.6deg);padding:30px 14px 10px;text-align:center}
+  .poster .lema{font-family:var(--mark);font-size:36px;line-height:1;text-transform:uppercase}
+  .poster .firma{font-family:var(--mark);font-size:11px;text-align:left;margin-top:4px}
+  .badge{position:absolute;top:-18px;left:-18px;width:46px;height:46px;border:3px solid var(--ink);border-radius:50%;background:var(--red);display:grid;place-items:center;font-family:var(--mark);font-size:24px;transform:rotate(-1.6deg)}
+
+  .cell{width:76px;height:68px;background:var(--sheet);border:2px solid var(--ink);border-radius:var(--r2);display:flex;flex-direction:column;padding:3px 5px}
+  .cell b{font-family:var(--mark);font-weight:400;font-size:17px;line-height:1}
+  .cell span{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:750;font-stretch:84%;font-size:12.5px;line-height:1.02;hyphens:manual}
+  .cell.pu{background:#E2D3EE} .cell.ro{background:#E9B9B5}
+
+  .die{width:260px;height:260px;background:var(--sheet);border:9px solid var(--ink);border-radius:46px;box-shadow:8px 10px 0 var(--ink);display:grid;place-items:center;transform:rotate(-8deg)}
+  .die i{width:58px;height:58px;border-radius:50%;background:var(--ink)}
+  .garabato{position:absolute;left:10px;right:10px;top:240px;height:380px;background:repeating-linear-gradient(176deg,rgba(132,190,120,.75) 0 16px,transparent 16px 28px);border-radius:40%}
+
+  .bien{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:22px}
+  .bien div{background:var(--sheet);border:3px solid var(--ink);border-radius:var(--r2);padding:16px 18px}
+  .bien b{display:block;font-size:18px;margin-bottom:4px}
+  .bien p{margin:0;color:var(--ink2);font-size:16px}
+  footer{margin-top:72px;padding-top:18px;border-top:3px solid var(--ink);font-size:14px;color:var(--ink2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <h1>Auditoría del juego</h1>
+  <p>Ejemplos visuales de cada punto. A la izquierda, capturas reales de <code>/jugar/</code> (partida automática de 4 jugadores, móvil a 390&nbsp;px y tele a 1440&nbsp;px). A la derecha, una maqueta de la propuesta hecha con las fuentes y colores del juego.</p>
+  <p>Las maquetas son bocetos para decidir, no el código final: los textos y dibujos salen de las capturas.</p>
+  <div class="leyenda"><span><i></i> Ahora (captura)</span><span><i class="p"></i> Propuesta (maqueta)</span></div>
+  <ul class="indice">
+    <li><a href="#barra">1. Barra del turno</a></li>
+    <li><a href="#leer">2. Texto para leer</a></li>
+    <li><a href="#tele">3. Cartas en la tele</a></li>
+    <li><a href="#botones">4. Botones</a></li>
+    <li><a href="#cuestionario">5. Cuestionario y reparto</a></li>
+    <li><a href="#tablero">6. Tablero y dado</a></li>
+    <li><a href="#detalles">7. Detalles</a></li>
+    <li><a href="#bien">Lo que funciona</a></li>
+  </ul>
+</header>
+
+<!-- 1 -->
+<section id="barra">
+  <h2>1. En el móvil, la barra del turno se come la pantalla</h2>
+  <p class="que">La barra ocupa cerca del 40&nbsp;% del alto. Hay dos botones rojos con significados distintos («Ha bebido» y «¡Fuera del papel!»), y la multa pesa casi tanto como «Siguiente».</p>
+  <p>Propuesta: cara de 48&nbsp;px con el nombre al lado, Marcador y Menú como iconos, la multa con borde rojo y no relleno, y el botón del efecto en el mismo amarillo que su nota. El tablero gana unos 110&nbsp;px.</p>
+  <div class="pair">
+    <figure>
+      <span class="tag">Ahora</span>
+      <div class="crop shot m i-board" style="--x:0;--y:0;--w:390;--h:844;--s:.62"></div>
+      <figcaption>Barra de 300&nbsp;px. Rojo para el efecto y rojo para la multa.</figcaption>
+    </figure>
+    <figure>
+      <span class="tag p">Propuesta</span>
+      <div class="phone">
+        <div style="flex:1;overflow:hidden;display:flex;align-items:flex-end">
+          <div class="crop m i-board" style="--x:0;--y:0;--w:390;--h:548;--s:1"></div>
+        </div>
+        <div class="bar">
+          <div class="row"><span class="nota">Ana bebe 1 cada vez que beba Carlos</span><span class="btn nt">Ha bebido</span></div>
+          <div class="row">
+            <span class="hd" style="width:52px;height:52px"><span class="crop m i-board" style="--x:16;--y:629;--w:84;--h:84;--s:.55"></span></span>
+            <div style="flex:1;min-width:0;line-height:1.1"><div class="marker" style="font-size:22px">Turno de Carlos</div><div style="font-weight:700;font-size:14px;color:var(--ink2)">Deconstruides · casilla 4</div></div>
+            <span class="btn icono" title="Marcador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></span>
+            <span class="btn icono" title="Menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span>
+          </div>
+          <div class="row"><span class="btn multa">¡Fuera del papel!</span><span class="btn gold big foco" style="flex:1">Siguiente →</span></div>
+        </div>
+      </div>
+      <figcaption>Barra de unos 190&nbsp;px. El único color fuerte es el de «Siguiente»; la multa se distingue por su borde rojo.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 2 -->
+<section id="leer">
+  <h2>2. Lo que se lee en voz alta está en letra pequeña</h2>
+  <p class="que">En la presentación de cada candidatura, el programa va a unos 13–14&nbsp;px y debajo queda medio hueco libre. Quien lo lee tiene el móvil en la mano y la mesa espera.</p>
+  <p>Propuesta: programa a 18&nbsp;px, ideario en minúsculas y botones a todo el ancho abajo, donde llega el pulgar.</p>
+  <div class="pair">
+    <figure>
+      <span class="tag">Ahora</span>
+      <div class="crop shot m i-present" style="--x:0;--y:0;--w:390;--h:844;--s:.62"></div>
+      <figcaption>Programa a 13–14&nbsp;px, 280&nbsp;px vacíos y los botones pequeños en la esquina.</figcaption>
+    </figure>
+    <figure>
+      <span class="tag p">Propuesta</span>
+      <div class="phone" style="padding:30px 20px 18px;gap:0">
+        <div class="poster" style="width:220px;margin:0 auto">
+          <span class="badge">1</span>
+          <div class="lema">Humanos,<br>a la cola</div>
+          <span class="crop m i-present" style="--x:105;--y:112;--w:180;--h:150;--s:.95;margin:6px auto 0"></span>
+          <div class="firma">Soria Nación.</div>
+        </div>
+        <div class="eyebrow" style="margin-top:28px">Candidatura 1 de 4 · juega en el turno 1</div>
+        <div class="marker" style="font-size:36px;line-height:1;color:#8A5A1F;margin-top:4px">Primero los Perros</div>
+        <div style="font-weight:800;font-size:17px;margin-top:4px">Antiespecismo radical</div>
+        <div style="font-weight:700;font-size:16px;color:var(--ink2);margin-top:2px">Cabeza de lista: <b style="color:var(--ink)">Ana</b></div>
+        <p style="font-size:18px;line-height:1.35;margin:12px 0 0">Las personas dan igual, solo existen los animales. Derecho a voto para los jabalíes, el torrezno ilegalizado, hospitales convertidos en refugios caninos y los humanos, a la cola de todo.</p>
+        <p class="marker" style="font-size:19px;line-height:1.25;margin:12px 0 0">«¿Que se ha caído un niño al río? Vale, pero ¿cómo está la trucha?»</p>
+        <div class="row" style="margin-top:auto"><span class="btn ink">Saltar</span><span class="btn gold big foco" style="flex:1">Siguiente →</span></div>
+      </div>
+      <figcaption>El texto ocupa el espacio que antes quedaba libre. «Cabeza de lista» deja de ser una etiqueta amarilla y el nombre va en negrita.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 3 -->
+<section id="tele">
+  <h2>3. En la tele, el resultado se pierde en media pantalla vacía</h2>
+  <p class="que">A tres metros, «Sin consecuencias. De momento.» es una línea pequeña arriba a la derecha y la barra «Continuar» cruza toda la pantalla.</p>
+  <p>Propuesta: el resultado grande y centrado junto al dibujo, y el botón a su tamaño y debajo.</p>
+  <div class="pair tv">
+    <figure>
+      <span class="tag">Ahora</span>
+      <div class="crop shot d i-result" style="--x:0;--y:0;--w:1440;--h:900;--s:.62"></div>
+    </figure>
+    <figure>
+      <span class="tag p">Propuesta</span>
+      <div class="tvf">
+        <div class="cab" style="padding:16px 46px;gap:20px;--uc:#8A4FBF">
+          <span class="num" style="width:68px;height:68px;font-size:34px">5</span>
+          <div><div class="eyebrow" style="font-size:22px">Resultado · turno de Carlos</div><div class="sq" style="font-size:46px">Escaño</div></div>
+        </div>
+        <div style="flex:1;display:grid;grid-template-columns:540px 1fr;gap:70px;align-items:center;padding:26px 46px 40px">
+          <span class="crop d i-result" style="--x:40;--y:116;--w:545;--h:675;--s:1"></span>
+          <div>
+            <div class="marker" style="font-size:84px;line-height:1"><span style="color:#8A4FBF">✦</span> Sin consecuencias.</div>
+            <div style="font-size:44px;color:var(--ink2);margin-top:14px">De momento.</div>
+            <span class="btn gold big foco" style="font-size:38px;min-height:84px;padding:.2em 1.2em;margin-top:56px">Continuar →</span>
+          </div>
+        </div>
+      </div>
+      <figcaption>El mismo contenido, legible desde el sofá. Las cartas y las trampas siguen la misma regla: el texto crece hasta llenar su columna.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 4 -->
+<section id="botones">
+  <h2>4. Qué botón está elegido y cuál está desactivado</h2>
+  <p class="que">En las trampas, el botón que trae seleccionado el mando es el blanco («Aguantó el papel»), pero el rojo parece el principal. En el cuestionario y el reparto, el botón desactivado es un morado lavado que parece pulsable.</p>
+  <p>Propuesta: los dos desenlaces con el mismo peso, el elegido relleno en morado claro y con el borde de foco; los desactivados en gris plano, con una línea que dice qué falta.</p>
+  <div class="pair tv">
+    <figure>
+      <span class="tag">Ahora · trampa en la tele</span>
+      <div class="crop shot d i-trapd" style="--x:0;--y:812;--w:1440;--h:88;--s:.62"></div>
+    </figure>
+    <figure>
+      <span class="tag p">Propuesta · trampa en la tele</span>
+      <div class="strip" style="display:grid;grid-template-columns:1fr 1fr;gap:34px">
+        <span class="btn foco" style="background:var(--purl);min-height:92px;font-size:28px;flex-direction:column;gap:4px;text-transform:none">✓ Aguantó el papel<small style="font-size:20px;font-weight:600">Carlos avanza 1</small></span>
+        <span class="btn" style="min-height:92px;font-size:28px;flex-direction:column;gap:4px;text-transform:none">✗ Se salió del papel<small style="font-size:20px;font-weight:600">vaso de penalti</small></span>
+      </div>
+      <figcaption>Mismo tamaño, mismo color base. Se ve el resultado de cada uno y se sabe cuál pulsa el OK del mando.</figcaption>
+    </figure>
+  </div>
+  <div class="pair">
+    <figure>
+      <span class="tag">Ahora · botones desactivados</span>
+      <div class="stack">
+        <div class="crop shot m i-quiz" style="--x:0;--y:756;--w:390;--h:88;--s:.75"></div>
+        <div class="crop shot m i-deal" style="--x:0;--y:712;--w:390;--h:132;--s:.75"></div>
+      </div>
+      <figcaption>«Siguiente» y «Repartidos» parecen activos y no dicen por qué no responden.</figcaption>
+    </figure>
+    <figure>
+      <span class="tag p">Propuesta · botones desactivados</span>
+      <div class="stack" style="zoom:.75">
+        <div class="bar" style="width:390px;border:5px solid var(--ink);border-radius:18px">
+          <div style="font-weight:700;font-size:15px;text-align:right">Falta responder por Carlos y Dani</div>
+          <div class="row"><span class="btn ink">Atrás</span><span style="flex:1"></span><span class="btn off" style="min-height:56px">Siguiente</span></div>
+        </div>
+        <div class="bar" style="width:390px;border:5px solid var(--ink);border-radius:18px">
+          <div style="font-weight:700;font-size:15px">Quedan 5 tragos por repartir</div>
+          <span class="btn off" style="min-height:56px">Repartidos</span>
+          <span class="btn">Volver a la carta</span>
+        </div>
+      </div>
+      <figcaption>Gris sin sombra: no se confunde con un botón vivo. La línea de arriba dice qué falta.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 5 -->
+<section id="cuestionario">
+  <h2>5. Cuestionario y reparto en el móvil</h2>
+  <p class="que">Cuatro opciones no caben en una fila, así que «Ni vota» se queda sola en la segunda en cada jugador. El encabezado repite dos contadores. En el reparto, la cifra que importa (el «0») es la más pequeña de la fila.</p>
+  <div class="pair">
+    <figure>
+      <span class="tag">Ahora · cuestionario</span>
+      <div class="crop shot m i-quiz" style="--x:0;--y:0;--w:390;--h:600;--s:.75"></div>
+    </figure>
+    <figure>
+      <span class="tag p">Propuesta · cuestionario</span>
+      <div style="zoom:.75;width:390px;background:var(--paper);border:5px solid var(--ink);border-radius:18px;box-shadow:6px 8px 0 var(--ink);padding:16px 16px 20px">
+        <div class="eyebrow">Pregunta 1 de 5</div>
+        <div style="font-weight:900;font-size:30px;letter-spacing:-.02em;line-height:1.05;margin:2px 0 6px">¿A quién vota?</div>
+        <div style="font-size:15px;color:var(--ink2);margin-bottom:12px">Responded entre todos por cada jugador.</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <!-- filas de jugador: nombre a la izquierda, rejilla 2×2 a la derecha -->
+          <div style="display:grid;grid-template-columns:74px 1fr;gap:8px;align-items:center;background:var(--sheet);border:3px solid var(--ink);border-radius:var(--r1);padding:8px">
+            <b class="marker" style="font-size:20px">Ana</b>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><span class="btn" style="min-height:40px;font-size:13px;box-shadow:none;background:var(--purl)">Izquierda</span><span class="btn" style="min-height:40px;font-size:13px;box-shadow:none">Centro</span><span class="btn" style="min-height:40px;font-size:13px;box-shadow:none">Derecha</span><span class="btn" style="min-height:40px;font-size:13px;box-shadow:none">Ni vota</span></div>
+          </div>
+          <div style="display:grid;grid-template-columns:74px 1fr;gap:8px;align-items:center;background:var(--sheet);border:3px solid var(--ink);border-radius:var(--r2);padding:8px">
+            <b class="marker" style="font-size:20px">Bea</b>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><span class="btn" style="min-height:40px;font-size:13px;box-shadow:none">Izquierda</span><span class="btn" style="min-height:40px;font-size:13px;box-shadow:none">Centro</span><span class="btn" style="min-height:40px;font-size:13px;box-shadow:none;background:var(--purl)">Derecha</span><span class="btn" style="min-height:40px;font-size:13px;box-shadow:none">Ni vota</span></div>
+          </div>
+          <div style="display:grid;grid-template-columns:74px 1fr;gap:8px;align-items:center;background:var(--sheet);border:3px solid var(--ink);border-radius:var(--r1);padding:8px">
+            <b class="marker" style="font-size:20px">Carlos</b>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><span class="btn" style="min-height:40px;font-size:13px;box-shadow:none">Izquierda</span><span class="btn" style="min-height:40px;font-size:13px;box-shadow:none">Centro</span><span class="btn" style="min-height:40px;font-size:13px;box-shadow:none">Derecha</span><span class="btn" style="min-height:40px;font-size:13px;box-shadow:none">Ni vota</span></div>
+          </div>
+          <div style="display:grid;grid-template-columns:74px 1fr;gap:8px;align-items:center;background:var(--sheet);border:3px solid var(--ink);border-radius:var(--r2);padding:8px">
+            <b class="marker" style="font-size:20px">Dani</b>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><span class="btn" style="min-height:40px;font-size:13px;box-shadow:none">Izquierda</span><span class="btn" style="min-height:40px;font-size:13px;box-shadow:none">Centro</span><span class="btn" style="min-height:40px;font-size:13px;box-shadow:none">Derecha</span><span class="btn" style="min-height:40px;font-size:13px;box-shadow:none">Ni vota</span></div>
+          </div>
+        </div>
+      </div>
+      <figcaption>Los cuatro jugadores caben en el alto que antes ocupaban tres. La elección marcada se ve de un vistazo.</figcaption>
+    </figure>
+  </div>
+  <div class="pair">
+    <figure>
+      <span class="tag">Ahora · reparto</span>
+      <div class="crop shot m i-deal" style="--x:0;--y:0;--w:390;--h:380;--s:.75"></div>
+    </figure>
+    <figure>
+      <span class="tag p">Propuesta · reparto</span>
+      <div style="zoom:.75;width:390px;background:var(--paper);border:5px solid var(--ink);border-radius:18px;box-shadow:6px 8px 0 var(--ink);overflow:hidden">
+        <div class="cab"><span class="num">14</span><div><div class="eyebrow">A repartir</div><div class="sq" style="--uc:#8A4FBF">Quedan 3 de 5 tragos</div></div></div>
+        <div style="padding:14px 10px;display:flex;flex-direction:column;gap:10px">
+          <div class="row" style="background:var(--sheet);border:3px solid var(--ink);border-radius:var(--r1);padding:8px 10px"><span class="hd" style="width:44px;height:44px"><span class="crop m i-deal" style="--x:24;--y:78;--w:38;--h:38;--s:1.05"></span></span><b class="marker" style="flex:1;font-size:20px">Ana</b><span class="btn icono">−</span><span class="marker" style="width:50px;text-align:center;font-size:36px">2</span><span class="btn icono">+</span></div>
+          <div class="row" style="background:var(--sheet);border:3px solid var(--ink);border-radius:var(--r2);padding:8px 10px"><span class="hd" style="width:44px;height:44px"><span class="crop m i-deal" style="--x:24;--y:156;--w:38;--h:38;--s:1.05"></span></span><b class="marker" style="flex:1;font-size:20px">Bea</b><span class="btn icono">−</span><span class="marker" style="width:50px;text-align:center;font-size:36px;color:#9a9a90">0</span><span class="btn icono">+</span></div>
+          <div class="row" style="background:var(--sheet);border:3px solid var(--ink);border-radius:var(--r1);padding:8px 10px"><span class="hd" style="width:44px;height:44px"><span class="crop m i-deal" style="--x:24;--y:236;--w:38;--h:38;--s:1.05"></span></span><b class="marker" style="flex:1;font-size:20px">Dani</b><span class="btn icono">−</span><span class="marker" style="width:50px;text-align:center;font-size:36px;color:#9a9a90">0</span><span class="btn icono">+</span></div>
+        </div>
+      </div>
+      <figcaption>La cifra, grande y en el centro; las filas a cero, en gris. El título cuenta hacia atrás.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 6 -->
+<section id="tablero">
+  <h2>6. Tablero y dado en el móvil</h2>
+  <p class="que">Hay títulos de casilla cortados sin guion y, al ampliar el tablero, la tercera columna queda partida a media palabra. El dado, que es el momento de emoción, ocupa poco más de un tercio del ancho.</p>
+  <p>Ojo: los cortes sin guion pueden venir del Chrome sin ventana de Windows, que no trae diccionario de español. Hay que comprobarlo en un móvil real antes de tocar nada.</p>
+  <div class="pair">
+    <figure>
+      <span class="tag">Ahora · títulos cortados</span>
+      <div class="row" style="gap:16px;align-items:flex-start">
+        <div class="crop shot m i-board" style="--x:233;--y:10;--w:76;--h:66;--s:1.4"></div>
+        <div class="crop shot m i-board" style="--x:160;--y:280;--w:76;--h:66;--s:1.4"></div>
+      </div>
+      <figcaption>«Expropiació / n» y «Micromachi / smos».</figcaption>
+    </figure>
+    <figure>
+      <span class="tag p">Propuesta · guion suave</span>
+      <div class="row" style="gap:16px;zoom:1.4;align-items:flex-start">
+        <div class="cell pu"><b>37</b><span>Expro&shy;piación</span></div>
+        <div class="cell pu"><b>18</b><span>Micro&shy;machismos</span></div>
+      </div>
+      <figcaption>Con <code>&amp;shy;</code> en los títulos largos, el corte cae donde toca y con guion, haya o no diccionario.</figcaption>
+    </figure>
+  </div>
+  <div class="pair">
+    <figure>
+      <span class="tag">Ahora · tablero ampliado</span>
+      <div class="crop shot m i-zoom" style="--x:0;--y:0;--w:390;--h:600;--s:.62"></div>
+      <figcaption>«Mano du…», «Reflex…», «Puerta giratori…»: parece roto, no desplazado.</figcaption>
+    </figure>
+    <figure>
+      <span class="tag p">Propuesta · columnas enteras</span>
+      <div class="crop shot m i-zoom" style="--x:6;--y:30;--w:290;--h:446;--s:.834"></div>
+      <figcaption>Encuadrar solo columnas completas alrededor de la casilla actual. Aquí es el mismo tablero recortado a dos columnas.</figcaption>
+    </figure>
+  </div>
+  <div class="pair">
+    <figure>
+      <span class="tag">Ahora · dado</span>
+      <div class="crop shot m i-dice" style="--x:0;--y:0;--w:390;--h:844;--s:.62"></div>
+    </figure>
+    <figure>
+      <span class="tag p">Propuesta · dado</span>
+      <div class="phone" style="align-items:center;justify-content:center;gap:34px">
+        <div class="garabato"></div>
+        <div class="row" style="position:relative;gap:12px"><span class="hd" style="width:56px;height:56px"><span class="crop m i-dice" style="--x:128;--y:318;--w:36;--h:36;--s:1.45"></span></span><span class="marker" style="font-size:34px">Tira Bea</span></div>
+        <div class="die" style="position:relative"><i></i></div>
+        <div class="marker" style="position:relative;font-size:44px;background:linear-gradient(transparent 45%,var(--note) 45%,var(--note) 90%,transparent 90%);padding:0 10px">¡Sale un 1!</div>
+      </div>
+      <figcaption>El dado ocupa dos tercios del ancho y el resultado se lee desde el otro lado de la mesa.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 7 -->
+<section id="detalles">
+  <h2>7. Detalles</h2>
+  <p class="que">El círculo del número tapa la primera letra del cartel. Y hay muchas etiquetas pequeñas en mayúsculas espaciadas que cuestan de leer en el móvil.</p>
+  <div class="pair">
+    <figure>
+      <span class="tag">Ahora · número del cartel</span>
+      <div class="crop shot m i-present" style="--x:78;--y:6;--w:235;--h:110;--s:1.2"></div>
+      <figcaption>«Humanos» pierde la H.</figcaption>
+    </figure>
+    <figure>
+      <span class="tag p">Propuesta · número fuera</span>
+      <div style="padding:20px 0 0 20px">
+        <div class="poster" style="width:282px;padding-bottom:18px">
+          <span class="badge">1</span>
+          <div class="lema" style="font-size:42px">Humanos,<br>a la cola</div>
+        </div>
+      </div>
+      <figcaption>El círculo sale por la esquina del marco y el texto empieza más abajo.</figcaption>
+    </figure>
+  </div>
+  <div class="pair">
+    <figure>
+      <span class="tag">Ahora · etiquetas</span>
+      <div class="crop shot m i-trapm" style="--x:10;--y:2;--w:370;--h:56;--s:1"></div>
+      <div class="crop shot m i-trapm" style="--x:16;--y:352;--w:358;--h:40;--s:1;margin-top:14px"></div>
+    </figure>
+    <figure>
+      <span class="tag p">Propuesta · etiquetas</span>
+      <div style="width:370px;max-width:100%;background:var(--sheet);border:3px solid var(--ink);border-radius:14px;padding:10px 14px;display:flex;gap:12px;align-items:center">
+        <span class="num" style="width:38px;height:38px;font-size:19px">7</span>
+        <div><div class="eyebrow" style="font-size:15px">Trampa · turno de Dani</div><div class="sq" style="font-size:22px">Las paguitas</div></div>
+      </div>
+      <div style="margin-top:14px;font-weight:700;font-size:16px">Actúa <b style="font-weight:900">Carlos</b> · provoca <b style="font-weight:900">Dani</b></div>
+      <figcaption>En minúsculas y a 15–16&nbsp;px. Los nombres en negrita, que es lo que la mesa busca.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="bien">
+  <h2>Lo que funciona y no tocaría</h2>
+  <div class="pair" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),auto));align-items:center">
+    <div class="crop shot m i-intro" style="--x:22;--y:278;--w:350;--h:450;--s:.62"></div>
+    <div class="bien" style="margin:0">
+      <div><b>Los carteles</b><p>«¡España petó!», «Mi cuerpo es un templo»: son lo mejor del juego y tienen voz propia.</p></div>
+      <div><b>El trazo a mano</b><p>Papel, rotulador y un color por partido, coherentes en todas las pantallas.</p></div>
+      <div><b>El mando de la tele</b><p>Cada pantalla trae seleccionado su botón principal y el foco se ve bien.</p></div>
+      <div><b>El recorrido</b><p>Nombres → cuestionario → candidaturas → introducción → presentación → tablero se entiende sin explicaciones.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>Auditoría del 18-12-2026 sobre la versión local de <code>/jugar/</code>. Capturas con el arnés <code>test/e2e/autoplay.html</code>.</footer>
+</div>
+</body>
+</html>

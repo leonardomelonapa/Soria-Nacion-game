@@ -141,14 +141,14 @@ test('solo hay un efecto activo a la vez y caduca en el turno de su dueño', () 
   assert.equal(st.notes.length, 0);
 });
 
-test('trampa propia: actúas tú y provoca el siguiente; ajena: actúa el dueño y provocas tú', () => {
+test('trampa: siempre actúa quien cae; en la propia provoca el siguiente y en la ajena el dueño', () => {
   const st = game(['patch', 'elisa', 'leo']);
   const own = TRAP_SQUARES.find(n => st.traps[n].char === 'patch');
   let r = E.trapRoles(st, own);
   assert.equal(r.actor, st.players[0]); assert.equal(r.provoker, st.players[1]); assert.equal(r.own, true);
   const other = TRAP_SQUARES.find(n => st.traps[n].char === 'leo');
   r = E.trapRoles(st, other);
-  assert.equal(r.actor, st.players[2]); assert.equal(r.provoker, st.players[0]); assert.equal(r.own, false);
+  assert.equal(r.actor, st.players[0]); assert.equal(r.provoker, st.players[2]); assert.equal(r.own, false);
 });
 
 test('cuestionario: a quien la mesa ve de izquierdas, festivalero y llorón le toca un candidato de derechas y frío', () => {
@@ -178,4 +178,40 @@ test('Referéndum final: la partida acaba tanto si la mesa dice que sí como si 
 
 test('textos cortos: se leen de un tirón en voz alta', () => {
   [...BOARD, ...Object.values(TRAPS).flat()].forEach(c => { if (c.x) assert.ok(c.x.split(/\s+/).length <= 66, c.s + ': ' + c.x.split(/\s+/).length + ' palabras'); });
+});
+
+test('quien falla nunca se va de vacío: todo castigo propio es de 3 tragos o más', () => {
+  // Tragos que no castigan un fallo (brindis, sospecha, pacto): son la única excepción.
+  const libres = new Set(['Salida', 'Puertas giratorias', 'No dormiría tranquilo']);
+  const cards = [...BOARD, ...Object.values(TRAPS).flat()].filter(c => !libres.has(c.s));
+  const own = e => (e || []).filter(x => x.drink && !x.who);
+  cards.forEach(c => {
+    if (c.pen) assert.ok(own(c.pen).reduce((a, x) => a + x.drink, 0) >= 3, c.s + ': castigo de menos de 3');
+    (c.b || []).forEach(b => {
+      own(b.e).forEach(x => assert.ok(x.drink >= 3, c.s + ' / ' + b.l + ': ' + x.drink + ' tragos'));
+      if (b.count && b.count.drink) assert.ok(b.count.drink >= 3 || b.count.atLeast >= 3, c.s + ' / ' + b.l + ': el conteo no llega a 3');
+    });
+  });
+});
+
+test('conteos con mínimo: un solo fallo ya son 3 tragos', () => {
+  assert.deepEqual(E.countEffects({ drink: 2, atLeast: 3, max: 20 }, 1).e, [{ drink: 3 }]);
+  assert.deepEqual(E.countEffects({ drink: 2, atLeast: 3, max: 20 }, 4).e, [{ drink: 8 }]);
+  assert.deepEqual(E.countEffects({ drink: 2, atLeast: 3, max: 20 }, 0).e, []);
+});
+
+test('dado con director: ninguna cara es imposible y las tendencias van en su sitio', () => {
+  const mean = w => w.reduce((a, x, i) => a + x * (i + 1), 0) / w.reduce((a, x) => a + x, 0);
+  const st2 = game(['patch', 'elisa']), st6 = game(['patch', 'elisa', 'leo', 'ivan', 'pablo', 'marcos']);
+  st2.players.forEach(p => { p.pos = 20; }); st6.players.forEach(p => { p.pos = 20; });
+  E.dieWeights(st2, st2.players[0]).forEach(x => assert.ok(x > 0));
+  assert.ok(mean(E.dieWeights(st2, st2.players[0])) < mean(E.dieWeights(st6, st6.players[0])), 'con pocos jugadores, tiradas más bajas');
+  const st = game(['patch', 'elisa', 'leo']); st.players[0].pos = 30; st.players[1].pos = 18; st.players[2].pos = 17;
+  assert.ok(mean(E.dieWeights(st, st.players[0])) < mean(E.dieWeights(st, st.players[2])), 'el líder frena y el último acelera');
+  const b = game(['patch', 'elisa', 'leo']); b.players.forEach(p => { p.pos = 4; });   // con un 1 caería en el escaño 5
+  const fresh = E.dieWeights(b, b.players[0])[0]; b.players[0].boosts = 2;
+  assert.ok(E.dieWeights(b, b.players[0])[0] < fresh, 'menos saltos para quien ya ha saltado');
+  const r = game(['patch', 'elisa', 'leo']); r.players.forEach(p => { p.pos = 10; }); const before = E.dieWeights(r, r.players[0])[2];
+  r.players[1].seen = [13];
+  assert.ok(E.dieWeights(r, r.players[0])[2] < before, 'se evita caer donde ya cayó otro');
 });

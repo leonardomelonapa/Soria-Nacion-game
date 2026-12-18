@@ -83,9 +83,11 @@ function poster(id,o){
      '<path d="'+scribble(150,264,122,100,sd+9,16)+'" transform="rotate(-16 150 264)" fill="none" stroke="'+c.acc+'" stroke-width="5" stroke-linecap="round" opacity=".5"/></g>';
   h+='<g transform="translate(14 152) scale(.59)"><use href="#sn-ch-'+id+'" filter="url(#'+(o.boil?'sn-boil':'sn-wob')+')"/></g>';
   if(o.crown) h+=crown(151,154);
-  lines.forEach((t,i)=>{ const fs=Math.min(50,268/(Math.max(4,t.length)*0.6)); const y=60+i*54; const rot=(i%2?3:-4)+(r()-.5)*2;
+  // y0 baja el lema cuando algo va encima de la esquina del cartel (el número de la candidatura).
+  lines.forEach((t,i)=>{ const fs=Math.min(50,268/(Math.max(4,t.length)*0.6)); const y=(o.y0||60)+i*(o.y0?48:54); const rot=(i%2?3:-4)+(r()-.5)*2;
     h+='<text class="let" x="150" y="'+y+'" text-anchor="middle" font-size="'+f1(fs)+'" transform="rotate('+f1(rot)+' 150 '+y+')" filter="url(#sn-wob)">'+esc(t)+'</text>'; });
-  h+=star(28+r()*20,138+r()*14,9,'#D9A93E')+star(256+r()*16,132+r()*16,7,'#D9A93E');
+  const sy=o.y0?o.y0-40:0; // si el lema baja, las estrellas también, para no pisarlo
+  h+=star(28+r()*20,138+sy+r()*14,9,'#D9A93E')+star(256+r()*16,132+sy+r()*16,7,'#D9A93E');
   if(o.mini) h+='<g transform="translate(228 318) scale(.15)"><use href="#sn-ch-'+o.mini+'"/></g>';
   h+='<text class="sig" x="14" y="389">SORIA NACIÓN.</text>';
   return h+'</svg>';
@@ -178,7 +180,8 @@ function nextTurn(){
   msgs.forEach(m=>{ S.log.unshift(m); toast(m); });
   S.scene='overview'; S.lock=false; S.turnKey++; S.card=null; S.result=null; save(); render();
 }
-function startDice(n, title, then){
+/** `final` elige el resultado (el dado del turno lo pide al director del motor); sin él, dado normal. */
+function startDice(n, title, then, final){
   S.lock=true; S.scene='dice'; S.dice={n:n,vals:Array.from({length:n},d6),done:false,title:title,res:''}; render();
   const delays=[70,70,75,80,85,95,105,115,130,150,170,195,225,260,300,350,410];
   let i=0;
@@ -188,10 +191,10 @@ function startDice(n, title, then){
       ROOT.querySelectorAll('.bigdie').forEach((el,k)=>{ el.innerHTML=pips(S.dice.vals[k]); el.style.transform='rotate('+(Math.random()*60-30).toFixed(1)+'deg) scale('+(0.86+Math.random()*0.22).toFixed(2)+')'; });
       setTimeout(tick, delays[i++]); return;
     }
-    const final=Array.from({length:n},d6); S.dice.vals=final; S.dice.done=true;
-    S.dice.res = n===1 ? '¡Sale un '+final[0]+'!' : (final[0]===final[1] ? final[0]+' y '+final[1]+': ¡dobles!' : final[0]+' y '+final[1]+': no son dobles');
+    const vals=final?final():Array.from({length:n},d6); S.dice.vals=vals; S.dice.done=true;
+    S.dice.res = n===1 ? '¡Sale un '+vals[0]+'!' : (vals[0]===vals[1] ? vals[0]+' y '+vals[1]+': ¡dobles!' : vals[0]+' y '+vals[1]+': no son dobles');
     render();
-    setTimeout(()=>then(final), 1700);
+    setTimeout(()=>then(vals), 1700);
   })();
 }
 function rollTurn(){
@@ -203,8 +206,8 @@ function rollTurn(){
   }
   startDice(1, 'Tira '+p.name, vals=>{
     S.log.unshift(p.name+' saca un '+vals[0]);
-    moveTo(p, vals[0], ()=>openSquare(p));
-  });
+    moveTo(p, vals[0], ()=>{ E.markLanded(p,p.pos); save(); openSquare(p); });
+  }, ()=>[E.rollDie(S,p)]);
 }
 function moveTo(p,steps,done){
   const real=E.stepsAllowed(p.pos,steps);
@@ -230,19 +233,23 @@ function openSquare(p){
   S.card={sq:sq.n,view:view,btns:view.btns}; S.scene='card'; S.lock=false;
   save(); render();
 }
+/** Tipo de casilla tal como se nombra encima del título, en las cartas y en la ficha del tablero. */
+const KIND={start:'Salida',trap:'Trampa',end:'Referéndum final',ref:'Victoria electoral',reto:'Reto de mesa',oca:'Casilla de Oca'};
 function viewFor(sq){
-  const kindLabel={start:'Salida',trap:'Casilla trampa',end:'Referéndum final',ref:'Victoria electoral',reto:'Reto de mesa',oca:'Casilla de Oca'}[sq.k]||'Casilla';
+  let kindLabel=KIND[sq.k]||'Casilla';
   let text=sq.x||'', banner=null, other=false, btns=sq.b||[];
   if(sq.k==='trap'){
     const r=E.trapRoles(S,sq.n); const owner=byId[r.char].name;
     const pid='p:'+r.actor.id;
-    banner=(r.own?'Tu trampa: ':'Trampa de '+owner+': ')+'actúa '+r.actor.name+(r.provoker?' · provoca '+r.provoker.name:'');
+    // Quién es quién va explícito y con los nombres en negrita: es lo que la mesa busca al leer la carta.
+    kindLabel=r.own?'Tu trampa':'Trampa de '+owner;
+    banner='Actúa <b>'+esc(r.actor.name)+'</b>'+(r.provoker?' · provoca <b>'+esc(r.provoker.name)+'</b>':'');
     other=!r.own;
     const prov=r.provoker?'p:'+r.provoker.id:null;
     const mine=effs=>(effs||[]).map(x=>Object.assign({},x,{who:x.who==='prov'?(prov||pid):pid}));
     const fail=effs=>[{fraud:1,who:pid}].concat(mine(effs),prov?[{mv:1,who:prov}]:[]);
     btns = sq.b ? sq.b.map(b=>Object.assign({},b,{who:pid,e:b.out?fail(b.e):mine(b.e)}))
-      : [ok('Aguantó el papel: '+r.actor.name+' avanza 1',[{mv:1,who:pid}]), {l:'Se salió del papel',c:'fraud',e:fail(sq.pen)}];
+      : [ok('Aguantó el papel: '+r.actor.name+' avanza 1',[{mv:1,who:pid}]), {l:'Se salió del papel',e:fail(sq.pen)}];
   }
   if(sq.roll){ btns=[{l:'Tirar el dado',roll:true,c:'gold'}]; }
   if(sq.x2) btns=[{l:'Reto terminado: leer la letra pequeña',c:'gold',reveal:btns}];
@@ -263,25 +270,12 @@ function pressBtn(i){
   if(b.reveal){ lastFocusKey=''; S.card.view.shown=true; S.card.btns=S.card.view.btns=b.reveal; render(); return; }
   runButton(b);
 }
-/** Han pillado a alguien incumpliendo el efecto activo: se apunta lo que bebe, sin gastar turno. */
-function caughtNote(i){
-  const n=S.notes[i]; if(!n||!n.caught) return;
-  const ctx=applyEffects(n.caught.e,null); ctx.lines.forEach(l=>S.log.unshift(l)); S.log=S.log.slice(0,12);
-  toast(ctx.lines.join('. ')); save(); render();
-}
-
-/* ====================================================== fuera del papel y ajustes */
+/* ====================================================== fuera del papel */
 function applyFraud(pid){
   const p=pById(pid); if(!p) return; p.fraudes++; p.tragos+=3;
   S.log.unshift('FUERA DEL PAPEL: '+p.name+' bebe un hidalgo'); S.log=S.log.slice(0,12);
   toast('¡Fuera del papel! '+p.name+' bebe un hidalgo');
   S.modal=null; save(); render();
-}
-function adjust(pid,field,d){
-  const p=pById(pid); if(!p) return;
-  if(field==='pos'){ p.pos=E.clampPos(p.pos+d); E.normalize(S); }
-  if(field==='tragos') p.tragos=Math.max(0,p.tragos+d);
-  save(); render();
 }
 
 
@@ -290,8 +284,9 @@ let built=false, builtCols=0, barPx=72, lastCam='', lastHud=null, lastLayer=null
 const CAM_SCENES={overview:1,zoom:1,move:1};
 function colsNow(){ return portrait()?5:10; }
 function setBar(){
-  const H=ROOT.clientHeight||window.innerHeight; let b=portrait()?Math.round(Math.max(214,H*0.27)):(H>=800?Math.round(H*0.125):Math.round(Math.max(60,Math.min(100,H*0.2))));
-  if(S.notes.length && CAM_SCENES[S.scene]) b+=Math.round(Math.max(S.notes[0].caught?48:28,H*0.075));
+  // En vertical, la barra es una fila con quién juega y otra con los dos botones; fitBar la estira si no cabe.
+  const H=ROOT.clientHeight||window.innerHeight; let b=portrait()?Math.round(Math.max(140,H*0.17)):(H>=800?Math.round(H*0.125):Math.round(Math.max(60,Math.min(100,H*0.2))));
+  if(S.notes.length && CAM_SCENES[S.scene]) b+=Math.round(Math.max(28,H*0.05));
   barPx=b; APP.style.setProperty('--bar',b+'px');
 }
 /** La barra de abajo crece si su contenido no cabe (móviles pequeños con efectos activos): nunca se corta un botón. */
@@ -305,9 +300,18 @@ function camTarget(){
   if(!cam||S.scene==='overview'||S.scene==='intro'||S.scene==='present'||!cur()) return fit;
   const W=cam.clientWidth, H=cam.clientHeight;
   const cell=ROOT.querySelector('.cell[data-n="'+cur().pos+'"]'); if(!cell) return fit;
-  const z=builtCols===10?2.5:1.9; const bl=cell.offsetParent?cell.offsetParent.clientLeft:0;
-  const cx=bl+cell.offsetLeft+cell.offsetWidth/2, cy=bl+cell.offsetTop+cell.offsetHeight/2;
-  let x=W/2-cx*z, y=H/2-cy*z;
+  // Se encuadran columnas enteras (3 en vertical, 4 en horizontal) alrededor de la casilla actual:
+  // nunca queda una casilla partida a media palabra en el borde.
+  const bl=cell.offsetParent?cell.offsetParent.clientLeft:0;
+  const cols=builtCols, vis=cols===10?4:3, col=(+cell.style.gridColumn.split('/')[0]||1)-1;
+  // 6 = hueco entre casillas. Sin margen propio: el marco de la cámara ya deja 4 px, y cualquier margen
+  // mayor que el hueco deja asomar la columna vecina.
+  const pitch=cell.offsetWidth+6, margin=0;
+  const first=Math.max(0,Math.min(cols-vis,col-Math.floor((vis-1)/2)));
+  const left=bl+cell.offsetLeft-(col-first)*pitch-margin;
+  const z=W/(vis*pitch-6+2*margin);
+  const cy=bl+cell.offsetTop+cell.offsetHeight/2;
+  let x=-left*z, y=H/2-cy*z;
   x=Math.min(0,Math.max(W-W*z,x)); y=Math.min(0,Math.max(H-H*z,y));
   return {z:z,x:x,y:y};
 }
@@ -321,6 +325,27 @@ function camApply(smooth, force){
 }
 
 /* ====================================================== tablero */
+/** Guiones suaves en las palabras largas, por sílabas (reglas simples del español), para que el corte
+ *  caiga donde toca y con guion aunque el navegador no traiga diccionario: «Expro·pia·ción». */
+const VOW='aeiouáéíóúü', JOIN=['bl','br','cl','cr','dr','fl','fr','gl','gr','kl','kr','pl','pr','tr','ch','ll','rr'];
+function shyWord(w){
+  if(w.length<8) return w;
+  const lw=w.toLowerCase(), cuts=[];
+  const isV=i=>VOW.indexOf(lw[i])>=0 || (lw[i]==='y' && i>0 && i<lw.length-1 && VOW.indexOf(lw[i+1])<0); // «Party·gate»
+  let i=0; while(i<lw.length&&!isV(i)) i++;
+  while(i<lw.length){
+    while(i<lw.length&&isV(i)) i++;            // fin del grupo vocálico
+    const s=i; while(i<lw.length&&!isV(i)) i++;  // consonantes hasta la siguiente vocal
+    if(i>=lw.length) break;
+    const run=lw.slice(s,i), n=run.length;
+    let cut = n===1 ? s : n===2 ? (JOIN.includes(run)?s:s+1) : n===3 ? (JOIN.includes(run.slice(1))?s+1:s+2) : s+2;
+    cuts.push(cut);
+  }
+  let out='', last=0;
+  cuts.filter(c=>c>=3&&lw.length-c>=3).forEach(c=>{ out+=w.slice(last,c)+'­'; last=c; });
+  return out+w.slice(last);
+}
+const shy = s => String(s).split(' ').map(shyWord).join(' ');
 const ROT=[-1.1,.7,-.4,1,-.8,.3,.9,-.6,.2,-1];
 function boardH(cols){
   const rows=SIZE/cols;
@@ -332,7 +357,7 @@ function boardH(cols){
     if(k==='trap'&&sq.char){ st+='--sc:'+byId[sq.char].acc+';'; avs='<span class="avs">'+head(sq.char)+'</span>'; }
     h+='<button class="cell k-'+k+(sq.cls?' k-'+sq.cls:'')+'" style="'+st+'" data-act="cell" data-n="'+sq.n+'" aria-label="Casilla '+sq.n+': '+esc(sq.t)+'">'+
        '<span class="st"><span class="num">'+sq.n+'</span>'+avs+'</span>'+
-       '<span class="lab"><span>'+esc(sq.s)+'</span></span><span class="toks"></span></button>';
+       '<span class="lab"><span>'+esc(shy(sq.s))+'</span></span><span class="toks"></span></button>';
   });
   h+='<svg id="sn-ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="'+loopPath(50,50,47,46,3,1.18)+'"/></svg>';
   return h+'</div>';
@@ -347,6 +372,8 @@ function updateBoard(){
     const box=cell.querySelector('.toks');
     if(box.dataset.h!==cls+h){ box.innerHTML=h; box.className=cls; box.dataset.h=cls+h; }
     cell.classList.toggle('cur', !!act && act.pos===n);
+    // Con alguien parado en la casilla (no el que va andando), sus fichas ocupan el sitio del nombre.
+    cell.classList.toggle('occ', here.some(p=>!(S.scene==='move'&&act&&p.id===act.id)));
   });
   const ring=$('#sn-ring'); const cc=act&&ROOT.querySelector('.cell[data-n="'+act.pos+'"]');
   if(ring&&cc){ const px=cc.offsetWidth*.1, py=cc.offsetHeight*.1;
@@ -367,18 +394,24 @@ function titleH(){
   '<div class="tr"><div class="pcard">'+poster('patch',{lines:['¡SORIA','LIBRE!'],mini:'edu',boil:true,k:'title',alt:'Cartel de campaña: Don Patch grita ¡Soria libre!'})+'</div></div></div></div>';
 }
 const validNames = () => S.setup.names.map(s=>s.trim()).filter(Boolean);
+/** Por qué no se puede seguir desde «¿Quién juega?» ('' si se puede). */
+function namesWhy(){
+  const names=validNames();
+  if(names.length<2) return 'Escribid al menos 2 nombres';
+  return new Set(names.map(s=>s.toLowerCase())).size!==names.length ? 'Hay nombres repetidos' : '';
+}
+const listaY = a => a.length<2 ? (a[0]||'') : a.slice(0,-1).join(', ')+' y '+a[a.length-1];
 function setupH(){
   const st=S.setup;
   if(st.assign) return assignH();
-  const names=validNames(); const dup=new Set(names.map(s=>s.toLowerCase())).size!==names.length;
-  const okN=names.length>=2&&!dup;
+  const why=namesWhy(); const okN=!why;
   return '<div class="setup paper"><header><div><div class="eyebrow">Paso 1 de 2</div><h2>¿Quién juega?</h2></div><p>Escribid vuestros nombres. De 2 a 10 jugadores.</p></header>'+
   '<div class="scroll"><div class="tiles">'+st.names.map((v,i)=>
     '<div class="tile pname"><div class="nmw"><input type="text" id="pn-'+i+'" data-name="'+i+'" maxlength="16" autocomplete="off" placeholder="Jugador '+(i+1)+'" value="'+esc(v)+'"></div>'+
     (st.names.length>2?'<button class="btn sm ink" data-act="delname" data-i="'+i+'" aria-label="Quitar jugador '+(i+1)+'">✕</button>':'')+'</div>').join('')+
     (st.names.length<10?'<button class="btn sm" data-act="addname">+ Añadir jugador</button>':'')+'</div>'+
-    (dup?'<p class="warn">Hay nombres repetidos.</p>':'')+'</div>'+
-  '<footer class="wave"><button class="btn ink sm" data-act="title">Volver</button><label class="sw"><input type="checkbox" id="order" data-order '+(st.order?'checked':'')+'> Turnos al azar</label><span class="sp"></span>'+
+    '</div>'+
+  '<footer class="wave"><p class="why" id="why-names"'+(why?'':' hidden')+'>'+esc(why)+'</p><button class="btn ink sm" data-act="title">Volver</button><label class="sw"><input type="checkbox" id="order" data-order '+(st.order?'checked':'')+'> Turnos al azar</label><span class="sp"></span>'+
   '<button class="btn gold big" data-primary data-act="toassign" '+(okN?'':'disabled')+'>La mesa decide'+IC_NEXT+'</button></footer></div>';
 }
 function assignH(){
@@ -394,11 +427,11 @@ function assignH(){
 }
 function quizH(){
   const a=S.setup.assign; const Qn=QUESTIONS[a.q]; const ans=a.ans[a.q];
-  const done=a.names.every((_,p)=>ans[p]!==undefined);
-  return '<div class="setup paper"><header><div><div class="eyebrow">Paso 2 de 2 · La mesa decide · '+(a.q+1)+' de '+QUESTIONS.length+'</div><h2>'+esc(Qn.q)+'</h2></div><p>Responded entre todos por cada jugador. Con esto la app le pondrá al frente del partido que es justo lo contrario.</p></header>'+
-  '<div class="scroll"><div class="qrows">'+a.names.map((n,p)=>'<div class="qrow"><b>'+esc(n)+'</b><div class="opts">'+
-    Qn.opts.map((o,k)=>'<button class="btn sm'+(ans[p]===k?' gold':'')+'" aria-pressed="'+(ans[p]===k)+'" data-act="qans" data-p="'+p+'" data-o="'+k+'">'+esc(o.l)+'</button>').join('')+'</div></div>').join('')+'</div></div>'+
-  '<footer class="wave"><button class="btn ink sm" data-act="qback">Atrás</button><span class="sp"></span>'+
+  const missing=a.names.filter((_,p)=>ans[p]===undefined); const done=!missing.length;
+  return '<div class="setup paper"><header><div><div class="eyebrow">Pregunta '+(a.q+1)+' de '+QUESTIONS.length+'</div><h2>'+esc(Qn.q)+'</h2></div><p>Responded entre todos por cada jugador. Con esto la app le pondrá al frente del partido que es justo lo contrario.</p></header>'+
+  '<div class="scroll"><div class="qrows">'+a.names.map((n,p)=>'<div class="qrow"><b>'+esc(n)+'</b><div class="opts o'+Qn.opts.length+'">'+
+    Qn.opts.map((o,k)=>'<button class="btn sm'+(ans[p]===k?' sel':'')+'" aria-pressed="'+(ans[p]===k)+'" data-act="qans" data-p="'+p+'" data-o="'+k+'">'+esc(o.l)+'</button>').join('')+'</div></div>').join('')+'</div></div>'+
+  '<footer class="wave">'+(done?'':'<p class="why">Falta responder por '+esc(listaY(missing))+'</p>')+'<button class="btn ink sm" data-act="qback">Atrás</button><span class="sp"></span>'+
   '<button class="btn gold big" data-primary data-act="qnext" '+(done?'':'disabled')+'>'+(a.q<QUESTIONS.length-1?'Siguiente':'Ver resultado')+IC_NEXT+'</button></footer></div>';
 }
 function revealH(){
@@ -413,19 +446,22 @@ function revealH(){
 function hudH(){
   if(!CAM_SCENES[S.scene]||!cur()) return '';
   const p=cur(); const c=byId[p.char]; const sq=sqInfo(p.pos);
-  const notes = S.notes.length ? '<div class="nts">'+S.notes.map((n,i)=>'<span class="nt">'+esc(n.txt)+'</span>'+(n.caught&&S.scene!=='move'?'<button class="btn sm fraud" data-act="caught" data-i="'+i+'">'+esc(n.caught.l)+'</button>':'')).join('')+'</div>' : '';
+  // Barra del turno: quién juega, el efecto activo (solo como recordatorio: lo que se bebe se da por hecho),
+  // «¡Fuera del papel!» y el paso siguiente. Nada de marcador ni menú durante la partida.
+  const notes = S.notes.length ? '<div class="nts">'+S.notes.map(n=>'<span class="nt">'+esc(n.txt)+'</span>').join('')+'</div>' : '';
+  const who = (b,s) => '<div class="who">'+head(p.char)+'<div class="pi"><b>'+b+'</b><span>'+s+'</span></div></div>';
   if(S.scene==='overview'){
     return '<div class="splash" style="--c:'+c.acc+'" data-k="'+S.turnKey+'">'+head(p.char)+'<div><small>Turno de</small><b class="scr" style="--sc:'+c.mid+';--so:.5">'+esc(p.name)+'</b><small>'+esc(c.name)+', '+esc(c.role.toLowerCase())+'</small></div></div>'+
-     '<div class="bar wave">'+notes+'<div class="r1">'+head(p.char)+'<div class="pi"><b>Turno de '+esc(p.name)+'</b><span>'+esc(c.name)+' · casilla '+p.pos+'</span></div>'+
-     '<button class="btn sm" data-act="score">Marcador</button><button class="btn sm fraud" data-act="fraud">¡Fuera del papel!</button><button class="btn sm" data-act="settings">Menú</button>'+
-     '<button class="btn gold cta" data-primary data-act="tozoom">Siguiente'+IC_NEXT+'</button></div></div>';
+     '<div class="bar wave">'+notes+'<div class="r1">'+who('Turno de '+esc(p.name),esc(c.name)+' · casilla '+p.pos)+
+     '<div class="go"><button class="btn sm fraud" data-act="fraud">¡Fuera del papel!</button>'+
+     '<button class="btn gold cta" data-primary data-act="tozoom">Siguiente'+IC_NEXT+'</button></div></div></div>';
   }
   if(S.scene==='zoom'){
-    return '<div class="bar wave">'+notes+'<div class="r1">'+head(p.char)+'<div class="pi"><b>'+esc(p.name)+' · casilla '+p.pos+'</b><span>'+esc(sq.t)+'</span></div>'+
-     '<button class="btn sm" data-act="tooverview">Tablero</button><button class="btn sm fraud" data-act="fraud">¡Fuera del papel!</button>'+
-     '<button class="btn gold cta" data-primary data-act="roll">'+(p.pos===REF?(p.gov?'Ir al Referéndum final':'Formar gobierno')+IC_NEXT:'Tirar el dado'+IC_DIE)+'</button></div></div>';
+    return '<div class="bar wave">'+notes+'<div class="r1">'+who(esc(p.name)+' · casilla '+p.pos,esc(sq.t))+
+     '<div class="go"><button class="btn sm fraud" data-act="fraud">¡Fuera del papel!</button>'+
+     '<button class="btn gold cta" data-primary data-act="roll">'+(p.pos===REF?(p.gov?'Ir al Referéndum final':'Formar gobierno')+IC_NEXT:'Tirar el dado'+IC_DIE)+'</button></div></div></div>';
   }
-  return '<div class="bar wave">'+notes+'<div class="r1">'+head(p.char)+'<div class="pi"><b>'+esc(S.moveMsg)+'</b><span>'+esc(c.name)+'</span></div></div></div>';
+  return '<div class="bar wave">'+notes+'<div class="r1">'+who(esc(S.moveMsg),esc(c.name))+'</div></div>';
 }
 function dots(n,i){ let h='<div class="dots" aria-hidden="true">'; for(let k=0;k<n;k++) h+='<i class="'+(k===i?'on':'')+'"></i>'; return h+'</div>'; }
 function layerH(){
@@ -441,9 +477,9 @@ function layerH(){
   }
   if(sc==='present'){
     const p=S.players[S.slide]; const c=byId[p.char]; const last=S.slide===S.players.length-1;
-    return '<div class="scene sc-present" style="--c:'+c.acc+'" data-k="'+S.slide+'"><div class="pa"><div class="pcard">'+poster(p.char,{boil:true})+'</div><span class="numb" aria-hidden="true">'+(S.slide+1)+'</span></div><div class="pb">'+
+    return '<div class="scene sc-present" style="--c:'+c.acc+'" data-k="'+S.slide+'"><div class="pa"><div class="pcard">'+poster(p.char,{boil:true,y0:86})+'</div><span class="numb" aria-hidden="true">'+(S.slide+1)+'</span></div><div class="pb">'+
      '<div class="pbody"><div class="eyebrow">Candidatura '+(S.slide+1)+' de '+S.players.length+' · juega en el turno '+(S.slide+1)+'</div><h2 class="sq">'+esc(c.name)+'</h2><div class="role">'+esc(c.role)+'</div>'+
-     '<div class="by">Cabeza de lista: '+esc(p.name)+'</div><p class="ag">'+esc(c.ag)+'</p><p class="q">'+esc(c.quote)+'</p></div>'+
+     '<div class="by">Cabeza de lista: <b>'+esc(p.name)+'</b></div><p class="ag">'+esc(c.ag.replace(/^Programa:\s*(.)/,(_,l)=>l.toUpperCase()))+'</p><p class="q">'+esc(c.quote)+'</p></div>'+
      '<div class="snav">'+(S.slide>0?'<button class="btn ink sm" data-act="pprev">Atrás</button>':'')+'<button class="btn ink sm" data-act="pskip">Saltar</button>'+
      '<button class="btn gold big" data-primary data-act="pnext">'+(last?'¡A votar!':'Siguiente')+IC_NEXT+'</button></div></div></div>';
   }
@@ -458,14 +494,17 @@ function layerH(){
   if(sc==='card'){
     const sq=sqInfo(S.card.sq); const p=cur(); const v=S.card.view;
     const artChar=sq.k==='trap'&&sq.char?sq.char:p.char; const ac=byId[artChar];
-    const actor=sq.k==='trap'?E.trapRoles(S,sq.n).actor:p;
-    return shell({acc:sq.acc,no:sq.n,kd:esc(v.kindLabel)+' · turno de '+esc(p.name),title:esc(sq.t),art:artChar,cap:esc(actor.name)+', cabeza de lista de '+esc(ac.name),
-      body:(v.banner?'<div class="banner'+(v.other?' other':'')+'">'+esc(v.banner)+'</div>':'')+(v.prueba?'<p><span class="hl">'+esc(v.prueba)+'</span></p>':'')+'<p>'+esc(v.text)+'</p>'+(v.shown?'<p><span class="hl">'+esc(v.small)+'</span></p>':''),
-      acts:v.btns.map((b,i)=>'<button class="btn '+(b.c||'')+'"'+(i===0?' data-primary':'')+' data-act="btn" data-i="'+i+'">'+esc(b.l)+'</button>').join('')});
+    // El pie del dibujo nombra a quien encabeza el partido de la trampa (si juega), no a quien actúa.
+    const head1=sq.k==='trap'&&sq.char?S.players.find(x=>x.char===sq.char):p;
+    // Varios desenlaces pesan lo mismo (ninguno se pinta de color); una sola acción es el botón principal.
+    const one=v.btns.length===1;
+    return shell({acc:sq.acc,no:sq.n,kd:esc(v.kindLabel)+' · turno de '+esc(p.name),title:esc(sq.t),art:artChar,cap:(head1?esc(head1.name)+', cabeza de lista de ':'')+esc(ac.name),
+      body:(v.banner?'<div class="banner'+(v.other?' other':'')+'">'+v.banner+'</div>':'')+(v.prueba?'<p><span class="hl">'+esc(v.prueba)+'</span></p>':'')+'<p>'+esc(v.text)+'</p>'+(v.shown?'<p><span class="hl">'+esc(v.small)+'</span></p>':''),
+      acts:v.btns.map((b,i)=>'<button class="btn '+(one?'gold big':'out')+'"'+(i===0?' data-primary':'')+' data-act="btn" data-i="'+i+'">'+(one?esc(b.l):btnLabel(b.l))+'</button>').join('')});
   }
   if(sc==='result'){
     const r=S.result; const p=cur(); const c=byId[p.char]; const sq=r.sq?sqInfo(r.sq):null;
-    return shell({acc:c.acc,no:r.sq||'!',kd:'Resultado · turno de '+esc(p.name),title:esc(sq?sq.t:'Resultado'),art:p.char,cap:esc(p.name),
+    return shell({cls:'is-result',acc:c.acc,no:r.sq||'!',kd:'Resultado · turno de '+esc(p.name),title:esc(sq?sq.t:'Resultado'),art:p.char,cap:esc(p.name),
       body:(r.dice?'<div class="drow">'+r.dice.map(dieSm).join('')+'</div>':'')+(r.pre?'<p>'+esc(r.pre)+'</p>':'')+'<div class="lines">'+r.lines.map(l=>'<div>'+esc(l)+'</div>').join('')+'</div>',
       acts:'<button class="btn gold big" data-primary data-act="after">Continuar'+IC_NEXT+'</button>'});
   }
@@ -473,29 +512,38 @@ function layerH(){
     const b=S.flow.b; const self=b.who?pById(b.who.slice(2)):cur(); const opts=S.players.filter(p=>!(b.px&&p===self));
     return shell({acc:'#6E3A93',no:S.card?S.card.sq:'?',kd:'Elige jugador',title:esc(b.pickT||'¿Quién?'),
       raw:'<div class="picks">'+opts.map(p=>'<button class="pick" data-act="picked" data-id="'+p.id+'">'+head(p.char)+'<div><b>'+esc(p.name)+'</b><span>'+esc(byId[p.char].name)+'</span></div></button>').join('')+'</div>',
-      acts:'<button class="btn" data-act="pickback">Volver a la carta</button>'});
+      acts:BACK});
   }
   if(sc==='count'){
     const c=S.flow.b.count; const ks=[]; for(let k=c.min;k<=c.max;k++) ks.push(k);
     return shell({acc:'#6E3A93',no:S.card.sq,kd:'A contar',title:esc(c.q),
       raw:'<div class="picks nums">'+ks.map(k=>'<button class="btn big" data-act="counted" data-k="'+k+'">'+k+(c.more&&k===c.max?' o más':'')+'</button>').join('')+'</div>',
-      acts:'<button class="btn" data-act="pickback">Volver a la carta</button>'});
+      acts:BACK});
   }
   if(sc==='deal'){
-    const f=S.flow, left=dealLeft();
-    return shell({acc:'#6E3A93',no:S.card.sq,kd:'A repartir'+(f.deal.min>1?' entre '+f.deal.min+' personas como mínimo':''),title:left?plural(left,'trago','tragos')+' por repartir':'Todo repartido',
+    const f=S.flow, left=dealLeft(), ready=dealReady();
+    return shell({acc:'#6E3A93',no:S.card.sq,kd:'A repartir'+(f.deal.min>1?' entre '+f.deal.min+' personas como mínimo':''),title:left?'Quedan '+left+' de '+plural(f.deal.n,'trago','tragos'):'Todo repartido',
       raw:'<div class="picks deal">'+S.players.map(p=>{ const v=f.got[p.id]||0; return '<div class="pick">'+head(p.char)+'<div class="gr"><b>'+esc(p.name)+'</b><span class="ctl">'+
-        '<button class="btn" id="dm-'+p.id+'" data-act="deal" data-id="'+p.id+'" data-d="-1" aria-label="Quitar un trago a '+esc(p.name)+'">−</button><output>'+v+'</output>'+
+        '<button class="btn" id="dm-'+p.id+'" data-act="deal" data-id="'+p.id+'" data-d="-1" aria-label="Quitar un trago a '+esc(p.name)+'">−</button><output'+(v?'':' class="z"')+'>'+v+'</output>'+
         '<button class="btn" id="dp-'+p.id+'" data-act="deal" data-id="'+p.id+'" data-d="1"'+(p===S.players[0]?' data-primary':'')+' aria-label="Dar un trago a '+esc(p.name)+'"'+(left?'':' disabled')+'>+</button></span></div></div>'; }).join('')+'</div>',
-      acts:'<button class="btn gold" data-act="dealt"'+(dealReady()?'':' disabled')+'>'+(left||dealReady()?'Repartidos':'Falta repartir a otra persona')+'</button><button class="btn" data-act="pickback">Volver a la carta</button>'});
+      why:ready?'':(left?'Quedan '+plural(left,'trago','tragos')+' por repartir':'Falta repartir a otra persona'),
+      acts:BACK+'<button class="btn gold big" data-act="dealt"'+(ready?'':' disabled')+'>Repartidos</button>'});
   }
   return '';
 }
+/** «Se rio: bebe 5» → desenlace arriba y consecuencia debajo, en pequeño. */
+/** Volver atrás: siempre botón transparente a la izquierda; la acción principal va a la derecha. */
+const BACK='<button class="btn ink sm" data-act="pickback">Volver a la carta</button>';
+function btnLabel(l){
+  const k=l.indexOf(': '); if(k<0) return '<span>'+esc(l)+'</span>';
+  const rest=l.slice(k+2); return '<span>'+esc(l.slice(0,k))+'</span><small>'+esc(rest.charAt(0).toUpperCase()+rest.slice(1))+'</small>';
+}
 function shell(o){
-  return '<div class="scene sc-card" style="--c:'+o.acc+'"><div class="hdr wb"><span class="no">'+o.no+'</span><div class="ht"><div class="eyebrow">'+o.kd+'</div><h2 class="sq">'+o.title+'</h2></div></div>'+
+  // Todas las cartas comparten este molde: cabecera (número, tipo y título), cuerpo y fila de acciones.
+  return '<div class="scene sc-card'+(o.cls?' '+o.cls:'')+'" style="--c:'+o.acc+'"><div class="hdr wb"><span class="no">'+o.no+'</span><div class="ht"><div class="eyebrow">'+o.kd+'</div><h2 class="sq">'+o.title+'</h2></div></div>'+
    (o.raw ? '<div class="main noart">'+o.raw+'</div>' :
    '<div class="main'+(o.art?'':' noart')+'">'+(o.art?'<div class="art">'+artL(o.art)+'<div class="cap">'+o.cap+'</div></div>':'')+'<div class="txt">'+o.body+'</div></div>')+
-   '<div class="acts wave">'+o.acts+'</div></div>';
+   '<div class="acts wave">'+(o.why?'<p class="why">'+esc(o.why)+'</p>':'')+o.acts+'</div></div>';
 }
 function modalH(){
   const m=S.modal; if(!m) return '';
@@ -504,27 +552,17 @@ function modalH(){
     return '<div class="ov"><div class="card" role="dialog" aria-label="Fuera del papel" style="--c:#EF4B45"><div class="hdr"><h2>¡Fuera del papel!</h2></div>'+
      '<div class="sheet"><p>Reírse vale. Hablar como tu Yo Real, defender lo contrario a tu personaje o abandonar un reto, no. ¿Quién se ha salido?</p></div>'+
      '<div class="picks">'+S.players.map(p=>'<button class="pick'+(sel===p.id?' sel':'')+'" aria-pressed="'+(sel===p.id)+'" data-act="fsel" data-id="'+p.id+'">'+head(p.char)+'<div><b>'+esc(p.name)+'</b><span>'+esc(byId[p.char].name)+'</span></div></button>').join('')+'</div>'+
-     '<div class="acts wave"><button class="btn fraud" data-act="fpen" '+dis+'>Bebe un hidalgo</button><button class="btn" data-act="closem">Cancelar</button></div></div></div>';
+     '<div class="acts wave">'+(sel?'':'<p class="why">Elige quién se ha salido</p>')+'<button class="btn ink sm" data-act="closem">Cancelar</button><button class="btn fraud" data-act="fpen" '+dis+'>Bebe un hidalgo</button></div></div></div>';
   }
   if(m.t==='info'){
     const sq=sqInfo(m.n); let body;
-    if(sq.k==='trap'&&sq.char) body='<p><b>Trampa de '+esc(byId[sq.char].name)+'.</b> Si cae quien lo encabeza, actúa y provoca el siguiente. Si cae otro, actúa la cabeza de lista de '+esc(byId[sq.char].name)+' y provoca quien cayó.</p><p>'+esc(sq.x)+'</p>';
+    const trapOf = sq.k==='trap'&&sq.char ? byId[sq.char].name : '';
+    if(trapOf) body='<p>Si cae quien encabeza '+esc(trapOf)+', actúa y provoca el siguiente. Si cae otro, actúa la cabeza de lista de '+esc(trapOf)+' y provoca quien cayó.</p><p>'+esc(sq.x)+'</p>';
     else body='<p>'+esc(sq.x)+'</p>';
-    return '<div class="ov"><div class="card" role="dialog" aria-label="Casilla '+sq.n+'" style="--c:'+sq.acc+'"><div class="hdr"><span class="no">'+sq.n+'</span><h2>'+esc(sq.t)+'</h2></div><div class="sheet">'+body+'</div><div class="acts wave"><button class="btn" data-act="closem">Cerrar</button></div></div></div>';
-  }
-  if(m.t==='score'){
-    const rows=S.players.map((q,i)=>{ const qc=byId[q.char];
-      return '<div class="pl'+(i===S.cur?' act':'')+'">'+head(q.char)+'<div class="t"><b>'+esc(q.name)+(q.gov?'<span class="pill j">gobierno</span>':'')+(q.skip?'<span class="pill j">sin turno</span>':'')+'</b><span>'+esc(qc.name)+', '+esc(qc.role.toLowerCase())+'</span></div>'+
-       '<div class="stat"><div><b>'+q.pos+'</b><small>casilla</small></div><div><b>'+q.tragos+'</b><small>tragos</small></div><div><b>'+q.fraudes+'</b><small>fraudes</small></div></div></div>'; }).join('');
-    return '<div class="ov"><div class="card" role="dialog" aria-label="Marcador" style="--c:#6E3A93"><div class="hdr"><h2>Marcador de la vergüenza</h2></div><div class="sheet"><div class="score">'+rows+'</div></div><div class="acts wave"><button class="btn gold" data-act="closem">Cerrar</button></div></div></div>';
+    // Misma cabecera que las cartas: número, tipo de casilla y título.
+    return '<div class="ov"><div class="card" role="dialog" aria-label="Casilla '+sq.n+'" style="--c:'+sq.acc+'"><div class="hdr"><span class="no">'+sq.n+'</span><div class="ht"><div class="eyebrow">'+esc(trapOf?'Trampa de '+trapOf:KIND[sq.k]||'Casilla')+'</div><h2>'+esc(sq.t)+'</h2></div></div><div class="sheet">'+body+'</div><div class="acts wave"><button class="btn gold big" data-primary data-act="closem">Cerrar</button></div></div></div>';
   }
   if(m.t==='rules') return sheetH('Reglas',rulesH());
-  if(m.t==='settings'){
-    const rows=S.players.map(p=>{ const f=(field,v,lbl)=>'<span class="ctl"><button class="btn" data-act="adj" data-id="'+p.id+'" data-f="'+field+'" data-d="-1" aria-label="Quitar '+lbl+' a '+esc(p.name)+'">−</button><output>'+v+'</output><button class="btn" data-act="adj" data-id="'+p.id+'" data-f="'+field+'" data-d="1" aria-label="Añadir '+lbl+' a '+esc(p.name)+'">+</button></span>';
-      return '<div class="nm">'+esc(p.name)+'</div><div>Casilla '+f('pos',p.pos,'casilla')+'</div><div>Tragos '+f('tragos',p.tragos,'tragos')+'</div>'; }).join('');
-    return '<div class="ov"><div class="card" role="dialog" aria-label="Menú" style="--c:#6E3A93"><div class="hdr"><h2>Menú</h2></div><div class="sheet"><h3>Corregir marcador</h3><div class="adj">'+rows+'</div>'+
-      '<div class="cfg"><button class="btn sm" data-act="replay">Repetir la introducción</button><button class="btn sm" data-act="rules">Reglas</button><button class="btn sm" data-act="fs">Pantalla completa</button><button class="btn sm" data-act="newgame">Terminar y empezar otra</button></div></div><div class="acts wave"><button class="btn gold" data-primary data-act="closem">Volver al juego</button></div></div></div>';
-  }
   return '';
 }
 function sheetH(title,body){
@@ -536,7 +574,7 @@ function rulesH(){
   '<li><b>Letra pequeña:</b> algunas cartas esconden una condición. No la leáis hasta terminar el reto.</li>'+
   '<li><b>Efectos activos:</b> si una casilla dura varias rondas, sale abajo con un botón para cuando alguien falle. Solo hay uno a la vez.</li>'+
   '<li><b>Casillas doradas (Oca):</b> «de escaño a escaño y tiro porque me toca». Pero toda casilla que te lleva a otra exige una prueba rápida: si la mesa no te la da por buena, te quedas donde estás. En las que te mandan atrás, la prueba sirve para librarte.</li>'+
-  '<li><b>Casillas de color (trampas):</b> llevan la careta de un partido. Actúa quien lo encabeza y otro jugador hace de Provocador para sacarle del papel. Si lo consigue, el Provocador avanza 1.</li>'+
+  '<li><b>Casillas de color (trampas):</b> llevan la careta de un partido. Actúa siempre quien cae, con el papel de ese partido. Quien lo encabeza hace de Provocador para sacarle del papel (si la trampa es tuya, provoca el siguiente). Si lo consigue, el Provocador avanza 1.</li>'+
   '<li><b>Casillas blancas (retos):</b> juega toda la mesa.</li>'+
   '<li><b>El final:</b> en la '+REF+' paras sí o sí y formas gobierno. En tu siguiente turno te juegas el Referéndum final: la mesa vota si tu campaña merece la independencia. Si dice que sí, ganas con honores. Si dice que no, has ganado las elecciones, pero debes una ronda de chupitos.</li></ul>'+
   '<h3>Mando y teclado</h3><p>El botón principal de cada paso ya viene seleccionado: pulsa OK en el mando o Intro en el teclado. Las flechas mueven la selección, Escape cierra ventanas y F pone pantalla completa.</p><h3>En el marcador</h3><p>Un hidalgo cuenta como 3 tragos y un vaso de penalti como 4. Bebed con cabeza y sin presión.</p>';
@@ -715,7 +753,6 @@ APP.addEventListener('click',function(e){
     case 'pprev': S.slide=Math.max(0,S.slide-1); render(); break;
     case 'pskip': S.scene='overview'; S.turnKey++; render(); break;
     case 'tozoom': if(!S.lock){ S.scene='zoom'; render(); } break;
-    case 'tooverview': if(!S.lock){ S.scene='overview'; render(); } break;
     case 'roll': rollTurn(); break;
     case 'cell': if(!S.lock&&(S.scene==='overview'||S.scene==='zoom')&&!S.modal){ S.modal={t:'info',n:+t.dataset.n}; render(); } break;
     case 'btn': pressBtn(+t.dataset.i); break;
@@ -724,17 +761,11 @@ APP.addEventListener('click',function(e){
     case 'counted': flowCount(+t.dataset.k); break;
     case 'deal': dealAdd(t.dataset.id,+t.dataset.d); break;
     case 'dealt': dealDone(); break;
-    case 'caught': if(!S.lock) caughtNote(+t.dataset.i); break;
     case 'pickback': S.scene='card'; render(); break;
     case 'fraud': S.modal={t:'fraud',sel:null}; render(); break;
     case 'fsel': m.sel=t.dataset.id; render(); break;
     case 'fpen': if(m&&m.sel) applyFraud(m.sel); break;
     case 'closem': S.modal=null; render(); break;
-    case 'score': S.modal={t:'score'}; render(); break;
-    case 'settings': S.modal={t:'settings'}; render(); break;
-    case 'adj': adjust(t.dataset.id,t.dataset.f,+t.dataset.d); break;
-    case 'replay': S.modal=null; S.introReturn=true; S.scene='intro'; S.slide=0; render(); break;
-    case 'newgame': wipe(); S.screen='setup'; S.modal=null; render(); break;
     case 'rematch': rematch(); break;
     case 'survey': location.href='/encuesta/'+(isLocal&&new URLSearchParams(location.search).has('dev')?'?dev=1':''); break;
     case 'fs': goFullscreen(false); break;
@@ -744,8 +775,9 @@ APP.addEventListener('input',function(e){
   const t=e.target; if(t.dataset.name===undefined) return;
   S.setup.names[+t.dataset.name]=t.value;
   // Actualiza solo el botón de seguir para no perder el foco del input.
-  const names=validNames(); const dup=new Set(names.map(s=>s.toLowerCase())).size!==names.length;
-  const b=ROOT.querySelector('[data-act="toassign"]'); if(b) b.disabled=!(names.length>=2&&!dup);
+  const why=namesWhy();
+  const b=ROOT.querySelector('[data-act="toassign"]'); if(b) b.disabled=!!why;
+  const w=document.getElementById('why-names'); if(w){ w.textContent=why; w.hidden=!why; }
 });
 APP.addEventListener('change',function(e){
   const t=e.target;
