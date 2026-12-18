@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="utf-8"><title>Soria Nación · prueba de la encuesta</title></head>
+<body style="margin:0">
+<!--
+  Recorre final de partida -> encuesta -> revancha con la API simulada (npm start no tiene API).
+    chrome --headless --dump-dom --virtual-time-budget=60000 "http://localhost:8137/test/e2e/encuesta.html"
+-->
+<iframe id="f" style="width:390px;height:844px;border:0"></iframe><pre id="report">…</pre>
+<script type="module">
+import * as E from '/js/engine.js';
+const f = document.getElementById('f'), log = [], calls = [];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const until = async (what, fn) => { for (let i = 0; i < 100; i++) { try { const v = fn(); if (v) { log.push('ok ' + what); return v; } } catch {} await wait(100); } throw new Error('FALLO ' + what); };
+const $ = s => f.contentDocument.querySelector(s);
+try {
+  localStorage.clear(); localStorage.setItem('sn-acceso', 'SORIA-TEST');
+  const players = E.createPlayers([{ name: 'Ana', char: 'leo' }, { name: 'Bea', char: 'luna' }]);
+  players[0].pos = 40; players[0].tragos = 9;
+  localStorage.setItem('soria-nacion-v3', JSON.stringify({ players, cur: 0, notes: [], traps: {}, log: [], over: players[0].id }));
+  f.src = '/encuesta/?dev=1';
+  await until('carga la encuesta', () => $('#rating label'));
+  f.contentWindow.fetch = async (u, o) => { calls.push([u, JSON.parse(o.body)]); return new Response('{"ok":true}'); };
+  $('#send').click(); await until('avisa si faltan respuestas', () => !$('#err').hidden && /Faltan/.test($('#err').textContent) && !calls.length);
+  $('[name=rating][value="5"]').click(); $('[name=again][value=si]').click(); $('[name=pay][value=menos]').click();
+  $('#email').value = 'a@example.com'; $('#send').click();
+  await until('exige consentimiento para el correo', () => /marca la casilla/.test($('#err').textContent) && !calls.length);
+  $('#consent').click(); $('#send').click();
+  await until('da las gracias', () => !$('#done').hidden);
+  if (calls.length !== 2 || calls[0][1].email || calls[0][1].code !== 'SORIA-TEST' || calls[1][1].code) throw new Error('FALLO envío: ' + JSON.stringify(calls));
+  log.push('ok correo separado de las respuestas');
+  $('#done .back').click();
+  await until('empieza la revancha', () => f.contentWindow.location.pathname === '/jugar/' && JSON.parse(localStorage.getItem('soria-nacion-v3')).over === null);
+  const j = JSON.parse(localStorage.getItem('soria-nacion-v3'));
+  if (j.players.length !== 2 || j.players.some(p => p.pos !== 1 || p.tragos)) throw new Error('FALLO marcador a cero');
+  await until('se ve el juego', () => /Ana|Bea/.test($('#sn-app').textContent));
+  log.push('TODO BIEN');
+} catch (e) { log.push(String(e.message || e)); }
+document.getElementById('report').textContent = log.join('\n');
+</script>
+</body>
+</html>

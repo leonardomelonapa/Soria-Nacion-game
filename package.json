@@ -1,0 +1,25 @@
+{
+  "name": "soria-nacion",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Juego de beber tipo Oca sobre política española",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "dev": "wrangler d1 migrations apply soria-nacion --local && wrangler dev",
+    "deploy": "wrangler d1 migrations apply soria-nacion --remote && wrangler deploy",
+    "deploy:www": "wrangler deploy -c wrangler.www.jsonc",
+    "deploy:staging": "wrangler d1 migrations apply soria-nacion-staging --remote --env staging && wrangler deploy --env staging",
+    "test": "node --test test/*.test.js",
+    "simular": "node scripts/simular.mjs",
+    "repaso": "node scripts/repaso-cartas.mjs",
+    "invitar": "node scripts/admin.js invitar",
+    "solicitudes": "node scripts/admin.js solicitudes",
+    "encuestas": "node scripts/admin.js encuestas",
+    "invitaciones": "node scripts/admin.js invitaciones",
+    "revocar": "node scripts/admin.js revocar",
+    "borrar": "node scripts/admin.js borrar",
+    "lista-espera": "node scripts/admin.js lista-espera",
+    "beta": "node scripts/admin.js beta"
+  }
+}

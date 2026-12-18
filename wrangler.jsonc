@@ -1,0 +1,51 @@
+{
+  // Soria Nación: web estática (public/) + API en /api/* con D1.
+  "name": "soria-nacion",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-06-18",
+  // Dirección pública. www redirige aquí (wrangler.www.jsonc).
+  "routes": [{ "pattern": "sorianacion.com", "custom_domain": true }],
+  "workers_dev": true, // la dirección antigua (*.workers.dev) sigue viva: hay invitaciones enviadas con ella
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "soria-nacion",
+      "database_id": "3ce9cede-a45a-4a1c-a0ee-0444cf4180d2",
+      "migrations_dir": "./migrations"
+    }
+  ],
+  // Peticiones por minuto y por IP. Los límites viven en la red de Cloudflare: no se guarda ninguna IP.
+  "ratelimits": [
+    { "name": "LIM_INVITE", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "LIM_FORM", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } },
+    { "name": "LIM_EVENT", "namespace_id": "1003", "simple": { "limit": 20, "period": 60 } }
+  ],
+  // Aviso por correo de cada solicitud de invitación. El binding solo puede escribir a esta dirección
+  // (verificada en Cloudflare > Email Routing > Destination addresses) y envía desde el dominio.
+  "send_email": [{ "name": "AVISOS", "destination_address": "leonardomelonapa@gmail.com" }],
+  // TURNSTILE_SECRET va como secreto (wrangler secret put); aquí solo los dominios desde los que se acepta el formulario.
+  "vars": { "AVISOS_TO": "leonardomelonapa@gmail.com", "TURNSTILE_HOSTNAMES": "sorianacion.com,www.sorianacion.com,soria-nacion.leo2231999.workers.dev" },
+  "observability": { "enabled": true },
+  // Entorno de prueba (npm run deploy:staging): Worker aparte en *.workers.dev, sin dominio, con su propia D1
+  // (nada toca los datos reales), sin aviso por correo ni Turnstile. Se prueba aquí antes de subir a producción.
+  "env": {
+    "staging": {
+      "workers_dev": true,
+      "routes": [],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "soria-nacion-staging",
+          "database_id": "d348532f-4d27-4cee-9737-23f0ba9c2834",
+          "migrations_dir": "./migrations"
+        }
+      ],
+      "vars": { "AVISOS_TO": "", "TURNSTILE_HOSTNAMES": "" }
+    }
+  }
+}

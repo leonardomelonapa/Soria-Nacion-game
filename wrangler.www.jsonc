@@ -1,0 +1,8 @@
+{
+  // Redirige www.sorianacion.com a sorianacion.com. Solo se publica una vez: npm run deploy:www
+  "name": "soria-nacion-www",
+  "main": "worker/www.js",
+  "compatibility_date": "2026-06-18",
+  "routes": [{ "pattern": "www.sorianacion.com", "custom_domain": true }],
+  "workers_dev": false
+}

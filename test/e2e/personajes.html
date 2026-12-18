@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soria Nación · galería de personajes</title>
+<style>
+  body{margin:0;padding:16px;font:14px system-ui,sans-serif;background:#EDEBE4;color:#161616}
+  .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+  .c{background:#fff;border:3px solid #161616;border-radius:10px;padding:8px}
+  .c h3{margin:4px 0 0;font-size:16px}.c p{margin:2px 0 0;color:#555}
+  .row{display:flex;gap:8px;align-items:center}
+  .full{width:100%;aspect-ratio:460/330}
+  .head{width:72px;height:72px;border-radius:50%;border:2px solid #161616;flex:none}
+</style>
+</head>
+<body>
+<!-- Galería para revisar los dibujos de js/data/characters.js (cuerpo entero y recorte de cabeza). Requiere `npm start`. -->
+<div class="g" id="g"></div>
+<script type="module">
+import { CHARACTERS } from '/js/data/characters.js';
+const only = new URLSearchParams(location.search).get('ids'); // p. ej. ?ids=leo,animalista
+document.getElementById('g').innerHTML = CHARACTERS.filter(c => !only || only.split(',').includes(c.id)).map(c =>
+  '<div class="c"><svg class="full" viewBox="0 0 460 330">' + c.svg + '</svg>' +
+  '<div class="row"><svg class="head" style="background:' + c.bg + '" viewBox="118 0 232 206">' + c.svg + '</svg>' +
+  '<div><h3 style="color:' + c.acc + '">' + c.name + '</h3><p>' + c.role + '</p><p><i>' + c.slogan.join(' ') + '</i></p></div></div></div>').join('');
+</script>
+</body>
+</html>
