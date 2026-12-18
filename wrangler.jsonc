@@ -30,5 +30,22 @@
   "send_email": [{ "name": "AVISOS", "destination_address": "leonardomelonapa@gmail.com" }],
   // TURNSTILE_SECRET va como secreto (wrangler secret put); aquí solo los dominios desde los que se acepta el formulario.
   "vars": { "AVISOS_TO": "leonardomelonapa@gmail.com", "TURNSTILE_HOSTNAMES": "sorianacion.com,www.sorianacion.com,soria-nacion.leo2231999.workers.dev" },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Entorno de prueba (npm run deploy:staging): Worker aparte en *.workers.dev, sin dominio, con su propia D1
+  // (nada toca los datos reales), sin aviso por correo ni Turnstile. Se prueba aquí antes de subir a producción.
+  "env": {
+    "staging": {
+      "workers_dev": true,
+      "routes": [],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "soria-nacion-staging",
+          "database_id": "d348532f-4d27-4cee-9737-23f0ba9c2834",
+          "migrations_dir": "./migrations"
+        }
+      ],
+      "vars": { "AVISOS_TO": "", "TURNSTILE_HOSTNAMES": "" }
+    }
+  }
 }
