@@ -101,7 +101,9 @@
 #sn.is-short .eyebrow{letter-spacing:.06em}
 #sn .setup{height:100%;display:flex;flex-direction:column}
 #sn .setup header{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s1) var(--s2);flex-wrap:wrap;padding:var(--s2) var(--gx) var(--s1)}
-#sn .setup header h2{font-weight:900;text-transform:uppercase;font-size:clamp(24px,calc(8.4 * var(--u)),56px);line-height:.88;letter-spacing:-.02em}
+/* Etiqueta y título de cabecera: mismo hueco que en cartas y ventanas (--s0). */
+#sn .setup header > div{display:flex;flex-direction:column;gap:var(--s0)}
+#sn .setup header h2{font-weight:900;text-transform:uppercase;font-size:clamp(24px,calc(8.4 * var(--u)),56px);line-height:1;letter-spacing:-.02em}
 #sn .setup header p{margin:0;max-width:40ch;font-size:clamp(13px,calc(3.8 * var(--u)),31px);color:var(--ink2)}
 #sn .setup .scroll{flex:1;min-height:0;overflow:auto;padding:var(--s1) var(--gx) var(--s3)}
 #sn .setup footer{display:flex;align-items:center;justify-content:flex-end;gap:var(--s1) var(--s2);flex-wrap:wrap;padding:var(--s2) var(--gx) var(--s3);background:var(--paper2)}
