@@ -6,5 +6,5 @@ export const SITE = {
   responsable: 'Leonardo Melo Napa',        // nombre del responsable del tratamiento (persona o empresa)
   plazasBeta: 50,
   // Clave pública del widget anti-bots de Cloudflare Turnstile. Vacía = desactivado.
-  turnstileSitekey: '',
+  turnstileSitekey: '0x4AAAAAAG1z9pn2m7-fvNj4',
 };
